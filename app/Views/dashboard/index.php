@@ -83,7 +83,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
         <?php endif; ?>
     </article>
 
-    <article class="panel dashboard-chart-panel">
+    <article class="panel dashboard-chart-panel dashboard-chart-panel--expenses">
         <div class="panel-header">
             <h2>Total Branch Expenses</h2>
         </div>
@@ -106,7 +106,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
     </article>
 </section>
 
-<section class="panel">
+<section class="panel dashboard-table-panel">
     <div class="panel-header">
         <h2>Branch Local Net Profit</h2>
     </div>
@@ -117,11 +117,11 @@ $branchExpenseChartMax = max(1.0, ...array_map(
                     <th>Period</th>
                     <th>Branch</th>
                     <th>Currency</th>
-                    <th>Sales</th>
-                    <th>Supplier Cost</th>
-                    <th>Expenses</th>
-                    <th>Net Profit</th>
-                    <th>FX Pending</th>
+                    <th class="dashboard-number">Sales</th>
+                    <th class="dashboard-number">Supplier Cost</th>
+                    <th class="dashboard-number">Expenses</th>
+                    <th class="dashboard-number">Net Profit</th>
+                    <th class="dashboard-number">FX Pending</th>
                 </tr>
             </thead>
             <tbody>
@@ -136,11 +136,11 @@ $branchExpenseChartMax = max(1.0, ...array_map(
                                 <td><?= e((string) ($period['label'] ?? 'Period')) ?></td>
                                 <td><?= e((string) ($branchRow['branch_name'] ?? 'Branch')) ?></td>
                                 <td><?= e((string) ($branchRow['base_currency'] ?? 'PKR')) ?></td>
-                                <td><?= e((string) ($branchRow['sales_label'] ?? '0.00')) ?></td>
-                                <td><?= e((string) ($branchRow['supplier_cost_label'] ?? '0.00')) ?></td>
-                                <td><?= e((string) ($branchRow['expenses_label'] ?? '0.00')) ?></td>
-                                <td><?= e((string) ($branchRow['net_profit_label'] ?? '0.00')) ?></td>
-                                <td><?= e((string) ((int) ($branchRow['pending_fx_count'] ?? 0))) ?></td>
+                                <td class="dashboard-number"><?= e((string) ($branchRow['sales_label'] ?? '0.00')) ?></td>
+                                <td class="dashboard-number"><?= e((string) ($branchRow['supplier_cost_label'] ?? '0.00')) ?></td>
+                                <td class="dashboard-number"><?= e((string) ($branchRow['expenses_label'] ?? '0.00')) ?></td>
+                                <td class="dashboard-number"><?= e((string) ($branchRow['net_profit_label'] ?? '0.00')) ?></td>
+                                <td class="dashboard-number"><?= e((string) ((int) ($branchRow['pending_fx_count'] ?? 0))) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endforeach; ?>
@@ -150,7 +150,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
     </div>
 </section>
 
-<section class="panel">
+<section class="panel dashboard-table-panel">
     <div class="panel-header">
         <h2>This Month Expense by Branch</h2>
     </div>
@@ -160,7 +160,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
                 <tr>
                     <th>Branch</th>
                     <th>Currency</th>
-                    <th>Total Expenses</th>
+                    <th class="dashboard-number">Total Expenses</th>
                 </tr>
             </thead>
             <tbody>
@@ -173,7 +173,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
                         <tr>
                             <td><?= e((string) ($row['branch_name'] ?? '')) ?></td>
                             <td><?= e((string) ($row['currency'] ?? 'PKR')) ?></td>
-                            <td><?= e((string) ($row['total_expenses'] ?? '0.00')) ?></td>
+                            <td class="dashboard-number"><?= e((string) ($row['total_expenses'] ?? '0.00')) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -182,7 +182,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
     </div>
 </section>
 
-<section class="panel">
+<section class="panel dashboard-table-panel">
     <div class="panel-header">
         <h2>This Month Expense by Category</h2>
     </div>
@@ -193,7 +193,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
                     <th>Branch</th>
                     <th>Category</th>
                     <th>Currency</th>
-                    <th>Total Expenses</th>
+                    <th class="dashboard-number">Total Expenses</th>
                 </tr>
             </thead>
             <tbody>
@@ -207,7 +207,7 @@ $branchExpenseChartMax = max(1.0, ...array_map(
                             <td><?= e((string) ($row['branch_name'] ?? '')) ?></td>
                             <td><?= e((string) ($row['category_name'] ?? 'Miscellaneous')) ?></td>
                             <td><?= e((string) ($row['currency'] ?? 'PKR')) ?></td>
-                            <td><?= e((string) ($row['total_expenses'] ?? '0.00')) ?></td>
+                            <td class="dashboard-number"><?= e((string) ($row['total_expenses'] ?? '0.00')) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>

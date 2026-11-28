@@ -71,6 +71,9 @@ if ($dateFrom !== '' && $dateTo !== '') {
 } elseif ($asOfDate !== '') {
     $periodLabel = 'As of ' . $formatDate($asOfDate);
 }
+if ($selectedReport === 'salary_advance_report' && $dateFrom === '' && $dateTo === '') {
+    $periodLabel = 'All advance payment dates';
+}
 
 $currencyLabel = $selectedCurrency !== '' ? $selectedCurrency : 'All currencies';
 $generatedAt = date('d/m/Y H:i');
@@ -496,6 +499,9 @@ $supplierPrintColumnTotal = $selectedReport === 'supplier_ledger' ? array_sum(ar
         <?php if ($selectedReport === 'reversed_linked_adjustments'): ?>
             <p>Historical reference only. Amounts are full adjustment totals, not invoice shares, and do not change current ledger balances. Original and reversal entries are shown together when either date matches the filter.</p>
         <?php endif; ?>
+        <?php if ($selectedReport === 'salary_advance_report'): ?>
+            <p>Date filters select advance payment dates. Salary covered and advance remaining are current balances.</p>
+        <?php endif; ?>
 
         <section class="report-print-meta">
             <?php foreach ($metaCards as $metaCard): ?>
@@ -516,7 +522,7 @@ $supplierPrintColumnTotal = $selectedReport === 'supplier_ledger' ? array_sum(ar
                     <strong><?= e((string) count($rows)) ?></strong>
                 </div>
             <?php endif; ?>
-            <?php foreach (($selectedReport === 'cash_bank_ledger' || $isLinkedPartyLedger) ? $summaryCards : array_slice($summaryCards, 0, 7) as $summaryCard): ?>
+            <?php foreach (($selectedReport === 'cash_bank_ledger' || $selectedReport === 'salary_advance_report' || $isLinkedPartyLedger) ? $summaryCards : array_slice($summaryCards, 0, 7) as $summaryCard): ?>
                 <div class="report-print-summary-card">
                     <span><?= e((string) ($summaryCard['label'] ?? 'Summary')) ?></span>
                     <strong><?= e((string) ($summaryCard['value'] ?? '-')) ?></strong>

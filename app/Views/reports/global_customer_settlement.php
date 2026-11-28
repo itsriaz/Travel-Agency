@@ -21,7 +21,7 @@ $displayBranchName = static function (string $branchName): string {
 $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float) ($row['outstanding_amount'] ?? 0), $openReceivables));
 ?>
 
-<section class="page-head global-settlement-head">
+<section class="page-head global-settlement-head settlement-workspace-head">
     <div>
         <h1>Lumpsum Customer Payment</h1>
     </div>
@@ -75,7 +75,7 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
     </form>
 </section>
 
-<section class="panel compact-panel global-settlement-panel">
+<section class="panel compact-panel global-settlement-panel global-settlement-payment-panel customer-settlement-payment-panel">
     <div class="panel-header">
         <h2>Open Customer Receivables</h2>
         <span><?= e((string) count($openReceivables)) ?> item(s) / <?= e($selectedCurrency) ?> <?= e($formatMoney((float) $totalOutstanding)) ?></span>
@@ -107,7 +107,7 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
                 <?php foreach ($openReceivables as $receivable): ?>
                     <?php $balance = (float) ($receivable['outstanding_amount'] ?? 0); ?>
                     <tr>
-                        <td><input type="checkbox" name="global_customer_receivable_id[]" value="<?= e((string) ($receivable['id'] ?? 0)) ?>" data-global-receivable-select data-balance="<?= e(number_format($balance, 2, '.', '')) ?>" checked></td>
+                        <td><input type="checkbox" name="global_customer_receivable_id[]" value="<?= e((string) ($receivable['id'] ?? 0)) ?>" data-global-receivable-select data-balance="<?= e(number_format($balance, 2, '.', '')) ?>" aria-label="<?= e(trim('Select receivable ' . (string) ($receivable['booking_reference'] ?? '') . ' ' . (string) ($receivable['service_line_reference'] ?? ''))) ?>" checked></td>
                         <td><a class="report-booking-link" href="<?= e(url('/workspace?booking_reference=' . rawurlencode((string) ($receivable['booking_reference'] ?? '')) . '#dock-panel-payments')) ?>"><?= e((string) ($receivable['booking_reference'] ?? '')) ?></a></td>
                         <td><?= e((string) ($receivable['booking_date'] ?? '')) ?></td>
                         <td><?= e((string) ($receivable['due_date'] ?? '')) ?></td>
@@ -129,7 +129,7 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
             <div class="global-settlement-payment-entry__header">
                 <div>
                     <strong>Payment Details</strong>
-                    <span>All selected receivables will be auto-allocated. Use Paid Supplier when the customer pays a supplier suggested by the agency.</span>
+                    <p class="global-settlement-payment-entry__hint">All selected receivables will be auto-allocated. Use Paid Supplier when the customer pays a supplier suggested by the agency.</p>
                 </div>
                 <span class="global-settlement-payment-entry__currency">
                     <?= e($selectedCurrency) ?> / <span data-global-customer-selected-count><?= e((string) count($openReceivables)) ?></span> item(s)
@@ -175,7 +175,7 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
                     <span>FX Rate</span>
                     <input type="number" step="0.00000001" min="0.00000001" name="account_balance_exchange_rate" value="" placeholder="1 source = ? <?= e($selectedCurrency) ?>">
                 </label>
-                <label class="station-field span-3" data-global-customer-treasury-row>
+                <label class="station-field span-2" data-global-customer-treasury-row>
                     <span>Deposit Account</span>
                     <select name="treasury_account_id" data-global-customer-treasury-account>
                         <option value="">Select cash or bank account</option>
@@ -187,15 +187,15 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <label class="station-field span-3">
+                <label class="station-field span-2">
                     <span>Reference</span>
                     <input type="text" name="reference_number" value="" maxlength="100" placeholder="Cheque no., transfer ref, transaction id">
                 </label>
-                <label class="station-field span-4">
+                <label class="station-field span-3">
                     <span>Bank / Card Detail</span>
                     <input type="text" name="bank_card_detail" value="" maxlength="190" placeholder="Bank name, slip no., transfer note, card note">
                 </label>
-                <label class="station-field span-6">
+                <label class="station-field span-3">
                     <span>Remarks</span>
                     <input type="text" name="receipt_remarks" value="Payment received for selected receivables." maxlength="4000" placeholder="Optional internal note">
                 </label>
@@ -264,9 +264,9 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
                 </div>
             </section>
 
-            <div class="supplier-simple-payment-summary top-gap">
-                <span>Review:</span>
-                <strong data-global-customer-summary-caption>Selected receivables will be settled automatically from this payment.</strong>
+            <div class="customer-settlement-review top-gap">
+                <span>Review</span>
+                <strong data-global-customer-summary-caption>The payment will be allocated to the selected receivables.</strong>
                 <span data-global-account-balance-summary hidden></span>
                 <span data-global-customer-credit-note hidden></span>
             </div>
@@ -494,10 +494,10 @@ $totalOutstanding = array_sum(array_map(static fn (array $row): float => (float)
             if (creditNode) {
                 const credit = Math.max(0, nextAmount - total);
                 creditNode.hidden = credit <= 0.005;
-                creditNode.textContent = credit > 0.005 ? `Customer credit after allocation: ${money(credit)}` : '';
+                creditNode.textContent = credit > 0.005 ? `Customer credit after allocation: <?= e($selectedCurrency) ?> ${money(credit)}` : '';
             }
             if (summaryCaption) {
-                summaryCaption.textContent = `Selected receivables totaling ${money(total)} ${'<?= e($selectedCurrency) ?>'} will be settled automatically from this payment.`;
+                summaryCaption.textContent = `Selected receivables: <?= e($selectedCurrency) ?> ${money(total)}. The payment will be allocated automatically.`;
             }
             syncSelectAll();
         };

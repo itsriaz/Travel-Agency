@@ -38,7 +38,7 @@ $displayVoidReason = static function (mixed $reason): string {
     <article class="stat-card"><div class="stat-label">Reversed</div><div class="stat-value"><?= e((string) $voidCount) ?></div></article>
 </section>
 
-<section class="panel compact-panel">
+<section class="panel compact-panel linked-settlement-positions">
     <div class="panel-header"><h2>Linked Party Balance Reconciliation</h2></div>
     <p class="panel-meta">One balance per linked account and supplier, per currency, across accessible branches. Net position is from our agency's perspective: receivable from the account holder or payable to the supplier. Cash received on account changes the net balance immediately; invoice matching remains a separate manual action.</p>
     <form method="get" action="<?= e(url('/linked-party-settlements')) ?>" class="linked-party-open-form">
@@ -76,10 +76,10 @@ $displayVoidReason = static function (mixed $reason): string {
                     <?php if ($netBalance === null): ?>
                         <span class="form-warning">Ledger review needed</span>
                     <?php else: ?>
-                        <?= e((string) $position['currency'] . ' ' . $money(abs((float) $netBalance))) ?>
-                        <?= e((float) $netBalance > 0.005
+                        <strong><?= e((string) $position['currency'] . ' ' . $money(abs((float) $netBalance))) ?></strong>
+                        <small><?= e((float) $netBalance > 0.005
                             ? 'Receivable from ' . (string) $position['business_source_name']
-                            : ((float) $netBalance < -0.005 ? 'Payable to ' . (string) $position['supplier_name'] : 'Settled')) ?>
+                            : ((float) $netBalance < -0.005 ? 'Payable to ' . (string) $position['supplier_name'] : 'Settled')) ?></small>
                     <?php endif; ?>
                 </td>
                 <td><a class="btn btn-sm" href="<?= e(url('/linked-party-settlements?' . http_build_query(['link_id' => $position['link_id'], 'currency' => $position['currency']]))) ?>"><?= $canMatchInvoices ? 'Open / Match' : 'Open / Receive' ?></a></td>
@@ -168,7 +168,7 @@ $displayVoidReason = static function (mixed $reason): string {
     </table></div>
 </section>
 
-<section class="panel compact-panel">
+<section class="panel compact-panel linked-settlement-adjustment">
     <div class="panel-header">
         <div>
             <h2>Manual Invoice Adjustment: <?= e($manualPosition['business_source_name']) ?> / <?= e($manualPosition['supplier_name']) ?></h2>
@@ -218,7 +218,7 @@ $displayVoidReason = static function (mixed $reason): string {
                     <?php endforeach; ?>
                 </select>
             </label>
-            <label>Amount to adjust <span class="manual-pair-currency"></span>
+            <label><span>Amount to adjust <span class="manual-pair-currency"></span></span>
                 <input class="manual-pair-amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-label="Amount to adjust in account-holder invoice currency">
             </label>
             <div class="manual-pair-result"><span>Supplier amount</span><strong class="manual-pair-preview">- 0.00</strong></div>
@@ -356,33 +356,145 @@ $displayVoidReason = static function (mixed $reason): string {
 </section>
 
 <style>
+    .admin-page-shell .linked-settlement-head {
+        align-items: center;
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        border-color: #283f9b;
+        border-radius: 12px;
+        background: linear-gradient(105deg, #222e8b, #214ac5 58%, #08677d);
+        box-shadow: 0 5px 14px rgba(34, 46, 139, 0.18);
+    }
+    .admin-page-shell .linked-settlement-head h1 {
+        color: #fff;
+        font-size: 20px;
+        line-height: 1.2;
+    }
+    .linked-settlement-head .btn {
+        border-color: #acbde0;
+        background: #fff;
+        color: #2a4278;
+    }
+    .linked-settlement-head .btn:hover {
+        border-color: #6f8add;
+        background: #e9efff;
+    }
+    .admin-page-shell .linked-settlement-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .admin-page-shell .linked-settlement-stats .stat-card {
+        --settlement-accent: #08796b;
+        --settlement-tint: #daf5ed;
+        min-height: 58px;
+        padding: 9px 12px 8px;
+        border-color: #c2d0f0;
+        border-radius: 10px;
+        background: linear-gradient(120deg, var(--settlement-tint), #fff 78%);
+        box-shadow: 0 4px 12px rgba(16, 30, 44, 0.05);
+    }
+    .admin-page-shell .linked-settlement-stats .stat-card:nth-child(2) {
+        --settlement-accent: #6340ad;
+        --settlement-tint: #eee6ff;
+    }
+    .admin-page-shell .linked-settlement-stats .stat-card::before { background: var(--settlement-accent); }
+    .admin-page-shell .linked-settlement-stats .stat-label { color: #30456e; font-size: 10px; }
+    .admin-page-shell .linked-settlement-stats .stat-value { margin: 4px 0 0; font-size: 18px; line-height: 1.15; }
+    .admin-page-shell :is(.linked-settlement-positions, .account-holder-receipt-panel, .linked-settlement-adjustment, .linked-settlement-detail, .linked-settlement-history) {
+        min-width: 0;
+        margin-bottom: 10px;
+        padding: 12px;
+        border-color: #c2d0f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(34, 46, 139, 0.07);
+    }
+    .admin-page-shell :is(.linked-settlement-positions, .account-holder-receipt-panel, .linked-settlement-adjustment, .linked-settlement-detail, .linked-settlement-history) > .panel-header {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        padding: 7px 10px;
+        border: 0;
+        border-radius: 6px;
+        background: #e6edff;
+        color: #223d99;
+    }
+    .admin-page-shell .account-holder-receipt-panel > .panel-header {
+        background: #daf5ed;
+        color: #095c50;
+    }
+    .admin-page-shell :is(.linked-settlement-positions, .account-holder-receipt-panel, .linked-settlement-adjustment, .linked-settlement-detail, .linked-settlement-history) > .panel-header h2 {
+        margin: 0;
+        color: inherit;
+        font-size: 14px;
+        line-height: 1.3;
+    }
+    .linked-settlement-head ~ .panel .panel-meta { color: #405678; }
+    .linked-settlement-head ~ .panel .panel-header p { margin: 3px 0 0; font-size: 11px; }
+    .linked-settlement-head ~ .panel .dense-table-wrap { border-color: #c2d0f0; border-radius: 8px; }
+    .admin-page-shell .linked-settlement-head ~ .panel .dense-table th {
+        padding: 7px 9px;
+        background: #edf2ff;
+        color: #263e7e;
+    }
+    .admin-page-shell .linked-settlement-head ~ .panel .dense-table td { padding: 7px 9px; }
+    .linked-settlement-positions .dense-table :is(th, td):nth-child(n+4):nth-child(-n+6) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    .linked-settlement-positions .dense-table td:nth-child(7) { min-width: 155px; background: #edf7f3; }
+    .linked-settlement-positions .dense-table td:nth-child(7) strong { display: block; font-variant-numeric: tabular-nums; }
+    .linked-settlement-positions .dense-table td:nth-child(7) small { color: #405678; }
+    :is(.linked-settlement-head, .linked-settlement-head ~ .panel) .btn { min-height: 30px; padding: 5px 10px; font-size: 11px; }
+    .linked-settlement-head ~ .panel .btn-primary:not(:disabled) { border-color: #08796b; background: #08796b; }
+    .linked-settlement-head ~ .panel .btn-primary:not(:disabled):hover { border-color: #066357; background: #066357; }
+    .linked-settlement-head .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .linked-settlement-head ~ .panel :is(a, button, select, input, summary):focus-visible { outline: 2px solid #2855d6; outline-offset: 1px; }
+    .linked-settlement-head ~ .panel :is(input, select) {
+        min-height: 32px;
+        padding: 5px 9px;
+        border-color: #aebfdf;
+        border-radius: 6px;
+        background: #fff;
+    }
+    .linked-settlement-head ~ .panel input[type="number"] {
+        border-color: #8ba2e3;
+        background: #edf2ff;
+        color: #223d99;
+        font-variant-numeric: tabular-nums;
+    }
     .linked-party-open-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; }
     .linked-party-open-form label { display: grid; gap: 4px; min-width: 150px; }
-    .linked-party-open-form label:first-child { min-width: min(420px, 100%); }
+    .linked-party-open-form label:first-child { width: min(420px, 100%); min-width: 0; }
     .linked-party-open-form select { width: 100%; }
-    .account-holder-receipt-panel { border-left: 5px solid #138a72; }
     .account-holder-receipt-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
     .account-holder-receipt-form label { display: grid; gap: 4px; min-width: 0; }
     .account-holder-receipt-form select, .account-holder-receipt-form input { width: 100%; min-width: 0; }
     .account-holder-receipt-history { margin-top: 14px; }
     .form-warning { color: #9b4d12; font-weight: 700; }
-    .manual-offset-form { display: grid; gap: 14px; }
+    .manual-offset-form { display: grid; gap: 10px; }
     .manual-offset-form label { display: grid; gap: 4px; min-width: 0; }
     .manual-offset-form select, .manual-offset-form input { width: 100%; min-width: 0; }
     .manual-offset-form [hidden] { display: none; }
     .manual-pairs { display: grid; gap: 8px; }
-    .manual-pair { display: grid; grid-template-columns: minmax(190px, 2fr) minmax(190px, 2fr) minmax(115px, 1fr) minmax(105px, .8fr) auto; gap: 10px; align-items: end; padding: 12px; border: 1px solid #cbddeb; border-radius: 12px; background: #f7fbfe; }
-    .manual-pair-result { display: grid; gap: 7px; padding-bottom: 11px; white-space: nowrap; }
+    .manual-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(110px, 1fr) minmax(105px, .8fr) auto; gap: 8px; align-items: end; padding: 9px 10px; border: 1px solid #d5e0fa; border-radius: 8px; background: #f5f7ff; }
+    .manual-pair-result { display: grid; gap: 3px; padding-bottom: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .manual-pair-result span { color: #516b80; font-size: .8rem; }
     .manual-add-pair { justify-self: start; }
-    .manual-offset-summary { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 10px 12px; border-radius: 10px; background: #eef7fc; }
+    .manual-offset-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 10px; border: 1px solid #9bcdbf; border-radius: 8px; background: #e6f6ef; font-variant-numeric: tabular-nums; }
     .manual-offset-footer { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
-    .manual-offset-fields { flex: 1; display: grid; grid-template-columns: minmax(150px, .65fr) repeat(2, minmax(190px, 1fr)); gap: 10px; }
+    .manual-offset-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, .75fr) repeat(2, minmax(0, 1fr)); gap: 10px; }
     .manual-offset-confirmation { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
     .manual-offset-balance { color: #9b4d12; font-weight: 700; text-align: right; }
     .manual-offset-balance.is-ready { color: #08745f; }
     #manual-offset-submit:disabled { cursor: not-allowed; opacity: .55; }
     @media (max-width: 850px) { .account-holder-receipt-form { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 1100px) {
+        .admin-page-shell .main-grid:has(> .content-panel > .linked-settlement-head) { grid-template-columns: minmax(0, 1fr); }
+        .admin-page-shell .linked-settlement-head { align-items: stretch; }
+    }
     @media (max-width: 980px) {
         .manual-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .manual-offset-footer { align-items: stretch; flex-direction: column; }
@@ -395,9 +507,7 @@ $displayVoidReason = static function (mixed $reason): string {
         .manual-offset-confirmation { align-items: stretch; flex-direction: column; }
         .manual-offset-balance { text-align: left; }
     }
-    .linked-settlement-stats { grid-template-columns: repeat(2, minmax(170px, 250px)); justify-content: start; }
-    .linked-settlement-history { padding: 14px 16px; }
-    .linked-settlement-history.is-expanded {
+    .admin-page-shell .linked-settlement-history.is-expanded {
         position: fixed;
         inset: 1rem;
         z-index: 80;
@@ -427,6 +537,7 @@ $displayVoidReason = static function (mixed $reason): string {
     .linked-settlement-toolbar-actions {
         display: inline-flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
         margin-left: auto;
     }
@@ -437,20 +548,14 @@ $displayVoidReason = static function (mixed $reason): string {
         min-height: 0;
         overflow: auto;
     }
-    .linked-settlement-history.is-expanded .linked-settlement-table {
-        width: 100%;
-        min-width: 1280px;
-    }
     .linked-settlement-history > .dense-table-wrap { overflow-x: auto; }
-    .linked-settlement-table { width: 100%; min-width: 1280px; table-layout: fixed; }
+    .linked-settlement-table { width: 100%; min-width: 1080px; table-layout: fixed; }
     .linked-settlement-table th,
-    .linked-settlement-table td { vertical-align: top; padding: 14px 13px; line-height: 1.4; }
-    .linked-settlement-table th:nth-child(1) { width: 105px; }
-    .linked-settlement-table th:nth-child(2) { width: 190px; }
-    .linked-settlement-table th:nth-child(3) { width: 195px; }
-    .linked-settlement-table th:nth-child(4), .linked-settlement-table th:nth-child(5) { width: 190px; }
-    .linked-settlement-table th:nth-child(6) { width: 120px; }
-    .linked-settlement-table th:nth-child(7) { width: 255px; }
+    .linked-settlement-table td { vertical-align: top; line-height: 1.4; }
+    .linked-settlement-table th:nth-child(1), .linked-settlement-table th:nth-child(6) { width: 9%; }
+    .linked-settlement-table th:nth-child(2), .linked-settlement-table th:nth-child(3) { width: 15%; }
+    .linked-settlement-table th:nth-child(4), .linked-settlement-table th:nth-child(5) { width: 14%; }
+    .linked-settlement-table th:nth-child(7) { width: 24%; }
     .linked-settlement-table td:nth-child(1),
     .linked-settlement-table td:nth-child(6) { white-space: nowrap; }
     .linked-settlement-actions { display: grid; justify-items: start; gap: 8px; min-width: 0; white-space: normal; }
@@ -464,13 +569,12 @@ $displayVoidReason = static function (mixed $reason): string {
         min-width: 0;
     }
     .linked-settlement-history .linked-settlement-reverse input { width: 100%; min-width: 0; }
-    .linked-settlement-detail { padding: 14px 16px; border-left: 5px solid #2f9fc8; }
     .linked-settlement-allocation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .linked-settlement-allocation-card { min-width: 0; overflow: hidden; border: 1px solid #cbddeb; border-radius: 14px; background: #fff; }
     .linked-settlement-allocation-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #eef7fc; border-bottom: 1px solid #cbddeb; }
     .linked-settlement-allocation-head h3 { margin: 0 0 3px; }
     .linked-settlement-allocation-head small { color: #5d7185; }
-    .linked-settlement-allocation-card .dense-table-wrap { border: 0; border-radius: 0; }
+    .linked-settlement-head ~ .linked-settlement-detail .linked-settlement-allocation-card .dense-table-wrap { border: 0; border-radius: 0; }
     .linked-settlement-reverse { position: relative; }
     .linked-settlement-reverse > summary { list-style: none; cursor: pointer; }
     .linked-settlement-reverse > summary::-webkit-details-marker { display: none; }

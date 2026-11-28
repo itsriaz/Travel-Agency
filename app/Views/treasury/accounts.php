@@ -119,28 +119,15 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-page {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 10px;
+    min-width: 0;
 }
 .treasury-hero {
-    position: relative;
-    overflow: hidden;
-    padding: 18px 20px 16px;
-    border: 1px solid #d6e3f0;
-    border-radius: 18px;
-    background:
-        radial-gradient(circle at top right, rgba(38, 121, 181, 0.14), transparent 34%),
-        linear-gradient(135deg, #ffffff 0%, #f7fbff 48%, #edf5fb 100%);
-    box-shadow: 0 14px 28px rgba(16, 30, 44, 0.08);
-}
-.treasury-hero::after {
-    content: "";
-    position: absolute;
-    inset: auto -60px -70px auto;
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(15, 95, 141, 0.12) 0%, rgba(15, 95, 141, 0) 72%);
-    pointer-events: none;
+    padding: 10px 14px;
+    border: 1px solid #283f9b;
+    border-radius: 12px;
+    background: linear-gradient(105deg, #222e8b, #214ac5 58%, #08677d);
+    box-shadow: 0 5px 14px rgba(34, 46, 139, 0.18);
 }
 .customer-picker-modal[data-treasury-transfer-fx-modal] .customer-picker-modal__dialog {
     max-width: 700px;
@@ -184,41 +171,62 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 }
 .treasury-hero-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 18px;
-}
-.treasury-kicker {
-    margin-bottom: 4px;
-    color: #4d7191;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    gap: 8px 14px;
 }
 .treasury-hero h1 {
     margin: 0;
     font-size: 20px;
     line-height: 1.15;
-    color: #102c44;
+    color: #fff;
 }
 .treasury-hero-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+}
+.treasury-hero .btn {
+    min-height: 30px;
+    padding: 5px 10px;
+    border-color: #acbde0;
+    background: #fff;
+    color: #2a4278;
+    font-size: 11px;
+}
+.treasury-hero .btn:hover {
+    border-color: #6f8add;
+    background: #e9efff;
+}
+.treasury-hero .btn-primary {
+    border-color: #8bd5c4;
+    background: #08796b;
+    color: #fff;
+}
+.treasury-hero .btn-primary:hover {
+    background: #066357;
 }
 .treasury-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
 }
 .treasury-stat-card {
+    --treasury-card-accent: #214ac5;
+    --treasury-card-tint: #e6edff;
     position: relative;
-    padding: 16px 16px 14px;
-    border: 1px solid #dbe6ef;
-    border-radius: 16px;
-    background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
-    box-shadow: 0 10px 22px rgba(16, 30, 44, 0.06);
+    min-width: 0;
+    min-height: 58px;
+    padding: 9px 12px 8px;
+    border: 1px solid #c2d0f0;
+    border-radius: 10px;
+    background: linear-gradient(120deg, var(--treasury-card-tint), #fff 78%);
+    box-shadow: 0 4px 12px rgba(16, 30, 44, 0.05);
+    overflow: hidden;
+}
+.treasury-stat-card:nth-child(2n) {
+    --treasury-card-accent: #08796b;
+    --treasury-card-tint: #daf5ed;
 }
 .treasury-stat-card::before {
     content: "";
@@ -227,35 +235,34 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
     left: 0;
     right: 0;
     height: 3px;
-    border-radius: 16px 16px 0 0;
-    background: linear-gradient(90deg, #0f5f8d 0%, #3c92c8 100%);
+    background: var(--treasury-card-accent);
 }
 .treasury-stat-label {
-    color: #5a748d;
-    font-size: 11px;
+    color: #30456e;
+    font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 .treasury-stat-value {
-    margin-top: 10px;
-    color: #102c44;
-    font-size: 31px;
-    line-height: 1;
+    margin-top: 4px;
+    color: #0f2740;
+    font-size: 18px;
+    line-height: 1.15;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
 }
-.treasury-stat-note {
-    margin-top: 8px;
-    color: #6a8093;
-    font-size: 12px;
+.treasury-stat-value span {
+    color: #30456e;
 }
-.treasury-panel {
-    border-radius: 16px;
-    border: 1px solid #d9e4ee;
-    background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
-    box-shadow: 0 10px 22px rgba(16, 30, 44, 0.06);
+.admin-page-shell .treasury-panel {
+    min-width: 0;
+    border-radius: 12px;
+    border-color: #c2d0f0;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(34, 46, 139, 0.07);
 }
-.treasury-panel.is-expanded {
+.admin-page-shell .treasury-panel.is-expanded {
     position: fixed;
     inset: 18px 18px 18px 18px;
     z-index: 1400;
@@ -282,92 +289,77 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-panel.is-expanded .treasury-wide-close {
     display: inline-flex;
 }
-.treasury-panel .panel-header {
-    align-items: flex-start;
+.admin-page-shell .treasury-panel .panel-header {
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 12px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid #e7eef5;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    border-bottom: 0;
+    border-radius: 6px;
+    background: #e6edff;
 }
-.treasury-panel .panel-header h2 {
+.admin-page-shell .treasury-panel .panel-header h2 {
     margin: 0;
-    color: #102c44;
+    color: #223d99;
+    font-size: 14px;
+    line-height: 1.3;
 }
 .treasury-workspace {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
 }
 .treasury-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
     padding: 4px;
-    border: 1px solid #d9e4ee;
-    border-radius: 16px;
-    background: linear-gradient(180deg, #f8fbfe 0%, #edf5fb 100%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 18px rgba(16, 30, 44, 0.05);
+    border: 1px solid #c2d0f0;
+    border-radius: 10px;
+    background: #f0f4ff;
 }
 .treasury-tab {
-    --treasury-tab-accent: #0f7b8f;
+    --treasury-tab-accent: #214ac5;
+    --treasury-tab-tint: #e0eaff;
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 76px;
-    padding: 12px 16px;
-    border-radius: 12px;
-    border: 1px solid #cfdce8;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fbfd 100%);
+    min-height: 48px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid #bdccef;
+    background: #fff;
     color: #17324d;
     text-align: left;
     cursor: pointer;
-    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease, color .18s ease;
 }
 .treasury-tab:hover {
-    border-color: color-mix(in srgb, var(--treasury-tab-accent) 42%, #c8dceb);
-    background: linear-gradient(180deg, #ffffff 0%, #f4f9fc 100%);
-    box-shadow: 0 6px 14px rgba(15, 95, 141, 0.08);
+    border-color: var(--treasury-tab-accent);
+    background: var(--treasury-tab-tint);
 }
 .treasury-tab[aria-selected="true"] {
     border-color: var(--treasury-tab-accent);
-    background: linear-gradient(180deg, #ffffff 0%, #f4f9fc 100%);
-    box-shadow: inset 0 -4px 0 var(--treasury-tab-accent), 0 10px 22px rgba(15, 95, 141, 0.10);
-    color: #0b5366;
-}
-.treasury-tab[data-treasury-tab="account"] {
-    --treasury-tab-accent: #1787a3;
+    background: var(--treasury-tab-tint);
+    box-shadow: inset 0 -3px 0 var(--treasury-tab-accent);
 }
 .treasury-tab[data-treasury-tab="direct"] {
-    --treasury-tab-accent: #d98200;
+    --treasury-tab-accent: #946019;
+    --treasury-tab-tint: #fff0d4;
 }
 .treasury-tab[data-treasury-tab="transfer"] {
-    --treasury-tab-accent: #0a8b63;
-}
-.treasury-tab__step {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
-    border: 1px solid color-mix(in srgb, var(--treasury-tab-accent) 38%, #cad8e4);
-    border-radius: 50%;
-    color: var(--treasury-tab-accent);
-    font-size: 11px;
-    font-weight: 900;
-    background: #fff;
-}
-.treasury-tab[aria-selected="true"] .treasury-tab__step {
-    border-color: var(--treasury-tab-accent);
-    background: var(--treasury-tab-accent);
-    color: #fff;
+    --treasury-tab-accent: #08796b;
+    --treasury-tab-tint: #daf5ed;
 }
 .treasury-tab__content {
     min-width: 0;
 }
-.treasury-tab:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--treasury-tab-accent) 26%, transparent);
+.treasury-page :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid #2855d6;
     outline-offset: 2px;
+}
+.treasury-hero .btn:focus-visible {
+    outline-color: #fff;
 }
 .treasury-tab__title {
     display: block;
@@ -380,15 +372,9 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-tab__meta {
     display: block;
     margin-top: 3px;
-    color: #6d8296;
+    color: #4b6079;
     font-size: 10px;
     font-weight: 700;
-}
-.treasury-tab[aria-selected="true"] .treasury-tab__title {
-    color: #0b5366;
-}
-.treasury-tab[aria-selected="true"] .treasury-tab__meta {
-    color: #547285;
 }
 .treasury-tab-panel {
     display: none;
@@ -408,10 +394,13 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-history-filters {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px;
+    gap: 8px 12px;
     align-items: end;
-    padding: 16px 14px;
-    border-top: 1px solid #dbe8f2;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px solid #d5e0fa;
+    border-radius: 8px;
+    background: #f5f7ff;
 }
 .treasury-history-filters > .station-field {
     min-width: 0;
@@ -457,9 +446,9 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 }
 .treasury-direct-total {
     padding: 8px 10px;
-    border: 1px solid #d8e6f1;
-    border-radius: 9px;
-    background: #f6faff;
+    border: 1px solid #c2d0f0;
+    border-radius: 8px;
+    background: #edf2ff;
 }
 .treasury-direct-total small,
 .treasury-direct-total strong {
@@ -474,71 +463,111 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-direct-total strong {
     margin-top: 3px;
     color: #102f49;
+    font-variant-numeric: tabular-nums;
 }
 @media (max-width: 850px) {
     .treasury-direct-totals { grid-template-columns: 1fr; }
 }
 .treasury-section-kicker {
-    margin-bottom: 5px;
-    color: #4d7191;
-    font-size: 11px;
+    margin-bottom: 2px;
+    color: #405678;
+    font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
-.treasury-form-grid {
-    gap: 12px;
+.treasury-page :is(.treasury-form-grid, .treasury-transfer-grid, .treasury-direct-grid) {
+    gap: 8px 12px;
 }
-.treasury-form-grid .station-field {
-    gap: 5px;
+.treasury-page :is(.treasury-tab-panel, .treasury-history-filters) .station-field {
+    gap: 4px;
+    min-width: 0;
 }
-.treasury-form-grid .station-field > span,
-.treasury-transfer-grid .station-field > span {
-    color: #506b85;
+.treasury-page :is(.treasury-tab-panel, .treasury-history-filters) .station-field > span {
+    color: #30456e;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }
+.treasury-page :is(.treasury-tab-panel, .treasury-history-filters) .station-field > :is(input, select, textarea) {
+    min-width: 0;
+    min-height: 34px;
+    padding: 5px 9px;
+    border-color: #aebfdf;
+    border-radius: 6px;
+    background: #fff;
+}
+.treasury-tab-panel .station-field > :is(input[type="number"]:not([readonly]), select[name="currency"]) {
+    border-color: #8ba2e3;
+    background: #edf2ff;
+    color: #223d99;
+    font-variant-numeric: tabular-nums;
+}
+.treasury-panel .btn-primary:not(:disabled) {
+    border-color: #08796b;
+    background: #08796b;
+}
+.treasury-panel .btn-primary:not(:disabled):hover {
+    border-color: #066357;
+    background: #066357;
+}
 .treasury-form-grid .station-check {
+    display: flex;
     align-self: end;
-    min-height: 44px;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    color: #30456e;
+}
+.treasury-form-grid .station-check input {
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    flex: 0 0 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: #08796b;
 }
 .treasury-form-grid .station-command-buttons {
     margin-top: 4px;
 }
-.treasury-table .data-table th,
-.treasury-table .data-table td {
+.treasury-panel :is(.data-table th, .data-table td) {
     white-space: nowrap;
-    padding: 12px 14px;
+    padding: 7px 9px;
     vertical-align: middle;
 }
-.treasury-table .table-wrap {
-    border: 1px solid #dbe6ef;
-    border-radius: 16px;
-    overflow: hidden;
+.treasury-panel .table-wrap {
+    border: 1px solid #c2d0f0;
+    border-radius: 8px;
+    overflow-x: auto;
     background: #fff;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
 }
 .treasury-table .data-table {
     min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
 }
-.treasury-table .data-table thead th {
-    background: linear-gradient(180deg, #f7fbfe 0%, #edf4fa 100%);
-    color: #4b6982;
-    font-size: 12px;
+.treasury-panel .data-table thead th {
+    background: #e6edff;
+    color: #263e7e;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    border-bottom: 1px solid #dbe6ef;
+    border-bottom: 1px solid #bacaf0;
 }
 .treasury-table .data-table tbody tr:nth-child(even) {
     background: #fcfdff;
 }
 .treasury-table .data-table tbody tr:hover {
-    background: #f4faff;
+    background: #edf2ff;
+}
+.treasury-table .data-table :is(th, td):is(:nth-child(5), :nth-child(6)) {
+    text-align: right;
+}
+.treasury-table .data-table :is(th, td):nth-child(6) {
+    background: #edf7f3;
 }
 .treasury-table .data-table tbody td {
     border-top: 1px solid #edf3f8;
@@ -552,7 +581,7 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
     gap: 2px;
 }
 .treasury-account-name strong {
-    font-size: 15px;
+    font-size: 13px;
     color: #102c44;
 }
 .treasury-account-name small {
@@ -594,6 +623,7 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-balance {
     font-weight: 700;
     color: #14324a;
+    font-variant-numeric: tabular-nums;
 }
 .treasury-branch-cell {
     min-width: 210px;
@@ -613,18 +643,6 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-table .btn.btn-sm {
     min-width: 66px;
 }
-.treasury-transfer-grid {
-    gap: 12px;
-}
-.treasury-direct-grid {
-    gap: 12px;
-}
-.treasury-transfer-grid .station-field,
-.treasury-transfer-grid .station-check,
-.treasury-direct-grid .station-field,
-.treasury-direct-grid .station-check {
-    gap: 5px;
-}
 .treasury-transfer-helper {
     font-size: 12px;
     color: #6a8093;
@@ -634,20 +652,6 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 }
 .treasury-direct-grid .station-command-buttons {
     margin-top: 2px;
-}
-.treasury-transfer-table .data-table th,
-.treasury-transfer-table .data-table td {
-    white-space: nowrap;
-    padding: 10px 12px;
-    vertical-align: middle;
-}
-.treasury-transfer-table .table-wrap {
-    border: 1px solid #dbe6ef;
-    border-radius: 16px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    background: #fff;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
 }
 .treasury-transfer-type {
     display: inline-flex;
@@ -663,6 +667,7 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-transfer-amount {
     font-weight: 700;
     color: #14324a;
+    font-variant-numeric: tabular-nums;
 }
 .treasury-transfer-party {
     display: flex;
@@ -704,9 +709,6 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 .treasury-transfer-actions {
     min-width: 280px;
 }
-.treasury-transfer-actions--head {
-    width: 280px;
-}
 .treasury-void-form input[type="text"] {
     flex: 1 1 180px;
     min-width: 180px;
@@ -722,19 +724,24 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
     .treasury-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .treasury-tabs {
-        grid-template-columns: 1fr;
+}
+@media (max-width: 1100px) {
+    .admin-page-shell .main-grid:has(> .content-panel > .treasury-page) {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 @media (max-width: 860px) {
     .treasury-hero-head {
         flex-direction: column;
+        align-items: flex-start;
     }
     .treasury-hero-actions {
         width: 100%;
         flex-wrap: wrap;
     }
-    .treasury-stats {
+}
+@media (max-width: 620px) {
+    .treasury-tabs {
         grid-template-columns: 1fr;
     }
 }
@@ -744,7 +751,6 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
 <section class="treasury-hero">
     <div class="treasury-hero-head">
         <div>
-            <div class="treasury-kicker">Treasury Control</div>
             <h1>Treasury Accounts</h1>
         </div>
         <div class="treasury-hero-actions">
@@ -770,7 +776,7 @@ $bankAccountsCount = count(array_filter($accounts, static fn (array $row): bool 
     </article>
     <article class="treasury-stat-card">
         <div class="treasury-stat-label">Cash / Bank Mix</div>
-        <div class="treasury-stat-value"><?= e((string) $cashAccountsCount) ?><span style="font-size:18px;color:#6a8093;font-weight:700;"> / <?= e((string) $bankAccountsCount) ?></span></div>
+        <div class="treasury-stat-value"><?= e((string) $cashAccountsCount) ?><span> / <?= e((string) $bankAccountsCount) ?></span></div>
     </article>
 </section>
 
@@ -791,7 +797,7 @@ window.__treasuryAccountsData = <?= json_encode(array_map(static function (array
         'account_code' => (string) ($account['account_code'] ?? ''),
         'currency' => (string) ($account['currency'] ?? 'PKR'),
         'is_default' => (int) ($account['is_default'] ?? 0),
-        'current_balance' => number_format((float) ($account['current_balance'] ?? 0), 2, '.', ''),
+        'current_balance' => number_format((float) ($account['current_balance'] ?? 0), 0, '.', ''),
     ];
 }, $transferAccounts), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
 window.__treasuryPreferredTab = <?= json_encode($activeTreasuryTab, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
@@ -1303,15 +1309,12 @@ window.__treasuryCloseRecentWideView = function () {
 <section class="treasury-workspace" id="treasury-workspace" aria-label="Treasury actions" data-treasury-workspace>
     <div class="treasury-tabs" role="tablist" aria-label="Treasury actions">
         <button class="treasury-tab" type="button" role="tab" id="treasury-tab-account" aria-selected="true" aria-controls="treasury-panel-account" data-treasury-tab="account" onclick="return window.__treasurySwitchTab('account', event);">
-            <span class="treasury-tab__step">01</span>
             <span class="treasury-tab__content"><strong class="treasury-tab__title"><?= e($formTitle) ?></strong><small class="treasury-tab__meta">Create or correct treasury accounts</small></span>
         </button>
         <button class="treasury-tab" type="button" role="tab" id="treasury-tab-direct" aria-selected="false" aria-controls="treasury-panel-direct" data-treasury-tab="direct" onclick="return window.__treasurySwitchTab('direct', event);">
-            <span class="treasury-tab__step">02</span>
             <span class="treasury-tab__content"><strong class="treasury-tab__title">Money In / Money Out</strong><small class="treasury-tab__meta">Direct cash and bank movement</small></span>
         </button>
         <button class="treasury-tab" type="button" role="tab" id="treasury-tab-transfer" aria-selected="false" aria-controls="treasury-panel-transfer" data-treasury-tab="transfer" onclick="return window.__treasurySwitchTab('transfer', event);">
-            <span class="treasury-tab__step">03</span>
             <span class="treasury-tab__content"><strong class="treasury-tab__title">Internal Treasury Transfer</strong><small class="treasury-tab__meta">Move cash or bank between accounts</small></span>
         </button>
     </div>
@@ -1680,7 +1683,7 @@ if (typeof window.__treasuryRestoreTab === 'function') {
                 <th>Opening Balance</th>
                 <th>Current Balance</th>
                 <th>Status</th>
-                <th class="treasury-transfer-actions--head"></th>
+                <th>Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -1698,8 +1701,8 @@ if (typeof window.__treasuryRestoreTab === 'function') {
                         </div>
                     </td>
                     <td><span class="treasury-currency-badge"><?= e((string) ($account['currency'] ?? 'PKR')) ?></span></td>
-                    <td><span class="treasury-balance"><?= e(number_format((float) ($account['opening_balance'] ?? 0), 2)) ?></span></td>
-                    <td><span class="treasury-balance"><?= e(number_format((float) ($account['current_balance'] ?? 0), 2)) ?></span></td>
+                    <td><span class="treasury-balance"><?= e(number_format((float) ($account['opening_balance'] ?? 0), 0)) ?></span></td>
+                    <td><span class="treasury-balance"><?= e(number_format((float) ($account['current_balance'] ?? 0), 0)) ?></span></td>
                     <td><span class="treasury-status-badge <?= (int) ($account['is_active'] ?? 0) === 1 ? 'treasury-status-badge--active' : 'treasury-status-badge--inactive' ?>"><?= ((int) ($account['is_active'] ?? 0) === 1) ? 'Active' : 'Inactive' ?></span></td>
                     <td>
                         <div class="treasury-hero-actions">
@@ -1725,8 +1728,8 @@ if (typeof window.__treasuryRestoreTab === 'function') {
         <div class="treasury-hero-actions">
             <div class="panel-meta" data-treasury-activity-kind="direct"><?= e((string) count($recentDirectEntries)) ?> recent transaction(s)</div>
             <div class="panel-meta" data-treasury-activity-kind="transfer"><?= e((string) count($recentInternalTransfers)) ?> recent transaction(s)</div>
-            <button class="btn btn-sm" type="button" id="treasury-recent-expand-button" onclick="return window.__treasuryOpenRecentWideView();">Open Wide View</button>
-            <button class="btn btn-sm treasury-wide-close" type="button" id="treasury-recent-close-button" onclick="return window.__treasuryCloseRecentWideView();">Close Wide View</button>
+            <button class="btn btn-primary btn-sm" type="button" id="treasury-recent-expand-button" onclick="return window.__treasuryOpenRecentWideView();">Open Wide View</button>
+            <button class="btn btn-primary btn-sm treasury-wide-close" type="button" id="treasury-recent-close-button" onclick="return window.__treasuryCloseRecentWideView();">Close Wide View</button>
         </div>
     </div>
 
@@ -1774,7 +1777,7 @@ if (typeof window.__treasuryRestoreTab === 'function') {
         </label>
         <div class="treasury-history-filter-actions">
             <button class="btn btn-primary btn-sm" type="submit">Apply Filters</button>
-            <a class="btn btn-sm" href="<?= e(url('/treasury/accounts?history_filter=1#treasury-recent-activity')) ?>">Reset</a>
+            <a class="btn btn-primary btn-sm" href="<?= e(url('/treasury/accounts?history_filter=1#treasury-recent-activity')) ?>">Reset</a>
             <?php $reportQuery = http_build_query(array_filter([
                 'report' => 'money_in_out_ledger',
                 'branch_id' => $directHistoryFilters['branch_id'] ?? 0,
@@ -1785,7 +1788,7 @@ if (typeof window.__treasuryRestoreTab === 'function') {
                 'money_account_holder_id' => $directHistoryFilters['holder_id'] ?? 0,
                 'money_direction' => $directHistoryFilters['direction'] ?? 'all',
             ], static fn ($value): bool => $value !== '' && $value !== 0)); ?>
-            <a class="btn btn-sm" href="<?= e(url('/reports?' . $reportQuery)) ?>">Full Report / Print</a>
+            <a class="btn btn-primary btn-sm" href="<?= e(url('/reports?' . $reportQuery)) ?>">Full Report / Print</a>
         </div>
     </form>
     <div class="treasury-direct-totals" data-treasury-activity-kind="direct">
@@ -2031,7 +2034,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'account_code' => (string) ($account['account_code'] ?? ''),
             'currency' => (string) ($account['currency'] ?? 'PKR'),
             'is_default' => (int) ($account['is_default'] ?? 0),
-            'current_balance' => number_format((float) ($account['current_balance'] ?? 0), 2, '.', ''),
+            'current_balance' => number_format((float) ($account['current_balance'] ?? 0), 0, '.', ''),
         ];
     }, $transferAccounts), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
     const directForm = document.querySelector('[data-treasury-direct-form]');
@@ -2117,11 +2120,11 @@ document.addEventListener('DOMContentLoaded', () => {
             let nextIndex = index;
             if (event.key === 'ArrowRight') {
                 nextIndex = (index + 1) % treasuryTabButtons.length;
-            } elseif (event.key === 'ArrowLeft') {
+            } else if (event.key === 'ArrowLeft') {
                 nextIndex = (index - 1 + treasuryTabButtons.length) % treasuryTabButtons.length;
-            } elseif (event.key === 'Home') {
+            } else if (event.key === 'Home') {
                 nextIndex = 0;
-            } elseif (event.key === 'End') {
+            } else if (event.key === 'End') {
                 nextIndex = treasuryTabButtons.length - 1;
             }
 

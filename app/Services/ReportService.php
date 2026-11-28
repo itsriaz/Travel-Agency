@@ -12,6 +12,7 @@ use App\Repositories\ExchangeRateRepository;
 use App\Repositories\MasterDataRepository;
 use App\Repositories\ReportRepository;
 use App\Repositories\SalaryRepository;
+use App\Repositories\SalaryAdvanceRepository;
 use App\Repositories\SupplierRepository;
 use DateTimeImmutable;
 use RuntimeException;
@@ -47,6 +48,7 @@ final class ReportService extends Service
         'financial_correction_register' => 'Edited Invoices/Bookings',
         'expense_register' => 'Expense Register',
         'salary_report' => 'Salary Report',
+        'salary_advance_report' => 'Salary Advance Report',
         'accounting_integrity' => 'Accounting Integrity Checks',
         'receivable_aging' => 'Receivable Aging',
         'payable_aging' => 'Payable Aging',
@@ -93,6 +95,7 @@ final class ReportService extends Service
         'financial_correction_register' => 'correction_date',
         'expense_register' => 'expense_date',
         'salary_report' => 'display_date',
+        'salary_advance_report' => 'advance_date',
         'receivable_aging' => 'invoice_date',
         'payable_aging' => 'booking_date',
         'reminder_hub' => 'due_at',
@@ -1619,6 +1622,30 @@ final class ReportService extends Service
                 ];
                 break;
 
+            case 'salary_advance_report':
+                [$rows, $summaryCards] = $this->salaryAdvanceReport(
+                    (new SalaryAdvanceRepository($this->app))->reportRows(
+                        $filters['branchScopeIds'], $filters['dateFrom'], $filters['dateTo'],
+                        $filters['currency'], $filters['businessSourceId'],
+                        $filters['salaryAdvanceName'], $filters['salaryAdvanceStatus']
+                    )
+                );
+                $columns = [
+                    ['key' => 'advance_date', 'label' => 'Date Paid'],
+                    ['key' => 'employee_name', 'label' => 'Employee'],
+                    ['key' => 'branch_name', 'label' => 'Branch'],
+                    ['key' => 'currency', 'label' => 'Curr.'],
+                    ['key' => 'advance_reference', 'label' => 'Advance Ref.'],
+                    ['key' => 'advance_paid', 'label' => 'Advance Paid'],
+                    ['key' => 'salary_covered', 'label' => 'Salary Covered'],
+                    ['key' => 'advance_remaining', 'label' => 'Advance Remaining'],
+                    ['key' => 'salary_covered_detail', 'label' => 'Salary Months Covered'],
+                    ['key' => 'treasury_account_name', 'label' => 'Paid From'],
+                    ['key' => 'reference_number', 'label' => 'Payment Reference'],
+                    ['key' => 'status_label', 'label' => 'Status'],
+                ];
+                break;
+
             case 'bsp_settlement_summary':
                 [$rows, $summaryCards] = $this->bspSettlementSummaryReport(
                     $repository->bspSettlementSummary($filters['branchScopeIds'], $filters['dateFrom'], $filters['dateTo'])
@@ -2015,6 +2042,64 @@ final class ReportService extends Service
         return array_values($rows);
     }
 
+    private function salaryAdvanceReport(array $sourceRows): array
+    {
+        $totals = [];
+        $rows = [];
+        foreach ($sourceRows as $source) {
+            $currency = (string) ($source['currency'] ?? 'PKR');
+            $posted = (string) ($source['status'] ?? '') === 'posted';
+            $paid = round((float) ($source['amount'] ?? 0), 2);
+            $covered = $posted ? round((float) ($source['used_amount'] ?? 0), 2) : 0.0;
+            $remaining = $posted ? round((float) ($source['available_amount'] ?? 0), 2) : 0.0;
+            $totals[$currency] ??= ['paid' => 0.0, 'covered' => 0.0, 'remaining' => 0.0, 'voided' => 0.0];
+            if ($posted) {
+                $totals[$currency]['paid'] += $paid;
+                $totals[$currency]['covered'] += $covered;
+                $totals[$currency]['remaining'] += $remaining;
+            } else {
+                $totals[$currency]['voided'] += $paid;
+            }
+            $rows[] = [
+                'advance_date' => (string) $source['advance_date'],
+                'employee_name' => (string) $source['employee_name'],
+                'branch_name' => (string) $source['branch_name'],
+                'currency' => $currency,
+                'advance_reference' => 'SALADV-' . (int) $source['id'],
+                'advance_paid' => number_format($paid, 2, '.', ''),
+                'salary_covered' => number_format($covered, 2, '.', ''),
+                'advance_remaining' => number_format($remaining, 2, '.', ''),
+                'salary_covered_detail' => (string) ($source['salary_covered_detail'] ?? ''),
+                'treasury_account_name' => (string) $source['treasury_account_name'],
+                'reference_number' => (string) ($source['reference_number'] ?? ''),
+                'status_label' => $posted ? 'Active' : 'Voided',
+            ];
+        }
+        $cards = [];
+        foreach ($totals as $currency => $amounts) {
+            $group = 'salary-advance-' . $currency;
+            foreach ([
+                'Active Advance Paid' => 'paid',
+                'Salary Covered by Advance' => 'covered',
+                'Advance Remaining' => 'remaining',
+            ] as $label => $key) {
+                $cards[] = [
+                    'label' => $label . ' / ' . $currency,
+                    'value' => $currency . ' ' . number_format($amounts[$key], 2),
+                    'group' => $group, 'group_title' => $currency . ' totals',
+                ];
+            }
+            if ($amounts['voided'] > 0) {
+                $cards[] = [
+                    'label' => 'Voided Original Payments / ' . $currency,
+                    'value' => $currency . ' ' . number_format($amounts['voided'], 2),
+                    'group' => $group, 'group_title' => $currency . ' totals',
+                ];
+            }
+        }
+        return [$rows, $cards];
+    }
+
     private function salaryReport(
         array $accessibleBranchIds,
         ?string $dateFrom,
@@ -2235,6 +2320,9 @@ final class ReportService extends Service
         $deductionByCurrency = [];
         $outstandingByCurrency = [];
         foreach ($recordRows as $row) {
+            if (strtolower(str_replace(' ', '_', (string) ($row['status'] ?? 'open'))) === 'void') {
+                continue;
+            }
             if ($businessSourceId > 0 && (int) ($row['business_source_id'] ?? 0) !== $businessSourceId) {
                 continue;
             }
@@ -2342,6 +2430,15 @@ final class ReportService extends Service
         $businessSourceId = (int) ($query['business_source_id'] ?? 0);
         if ($businessSourceId > 0 && (new MasterDataRepository($this->app))->find('business_sources', $businessSourceId) === null) {
             throw new RuntimeException('Please select a valid account filter.');
+        }
+
+        $salaryAdvanceName = trim((string) ($query['salary_advance_name'] ?? ''));
+        if (mb_strlen($salaryAdvanceName) > 120) {
+            throw new RuntimeException('Enter a shorter employee name to search.');
+        }
+        $salaryAdvanceStatus = strtolower(trim((string) ($query['salary_advance_status'] ?? 'posted')));
+        if (! in_array($salaryAdvanceStatus, ['all', 'posted', 'void'], true)) {
+            throw new RuntimeException('Select a valid salary advance status.');
         }
 
         $expenseCategoryId = (int) ($query['expense_category_id'] ?? 0);
@@ -2465,6 +2562,8 @@ final class ReportService extends Service
             'currency' => $currency,
             'advanceBalanceView' => $advanceBalanceView,
             'businessSourceId' => $businessSourceId,
+            'salaryAdvanceName' => $salaryAdvanceName,
+            'salaryAdvanceStatus' => $salaryAdvanceStatus,
             'expenseCategoryId' => $expenseCategoryId,
             'customerName' => $customerName,
             'supplierId' => $supplierId,

@@ -76,7 +76,7 @@ $recentHistory = is_array($recentHistory ?? null) ? $recentHistory : [];
             <h2>Current Links</h2>
             <p class="panel-meta">Search by account, supplier, branch, currency or code.</p>
         </div>
-        <input class="counterparty-link-table-search" type="search" placeholder="Search current links" data-link-table-search>
+        <input class="counterparty-link-table-search" type="search" aria-label="Search current links" placeholder="Search current links" data-link-table-search>
     </div>
     <div class="dense-table-wrap">
         <table class="dense-table counterparty-link-table">
@@ -109,11 +109,11 @@ $recentHistory = is_array($recentHistory ?? null) ? $recentHistory : [];
                         <td><?= e((string) ($link['linked_by_name'] ?? 'System')) ?></td>
                         <td><?= e((string) ($link['linked_at'] ?? '')) ?></td>
                         <td>
-                            <a class="btn btn-sm btn-primary" href="<?= e(url('/linked-party-settlements')) ?>">View Adjustments</a>
+                            <a class="btn btn-sm" href="<?= e(url('/linked-party-settlements')) ?>">View Adjustments</a>
                             <form method="post" action="<?= e(url('/master-data/account-supplier-links/unlink')) ?>" class="counterparty-unlink-form" data-unlink-form>
                                 <?= \App\Helpers\Csrf::input() ?>
                                 <input type="hidden" name="link_id" value="<?= e((string) $link['id']) ?>">
-                                <input type="text" name="reason" maxlength="1000" required placeholder="Reason for unlinking">
+                                <input type="text" name="reason" maxlength="1000" required aria-label="Reason for unlinking" placeholder="Reason for unlinking">
                                 <button class="btn btn-sm btn-danger" type="submit">Unlink</button>
                             </form>
                         </td>

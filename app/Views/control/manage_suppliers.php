@@ -65,7 +65,7 @@ $activeCount = count(array_filter($suppliers ?? [], static fn (array $row): bool
                         <td><strong><?= e((string) ($supplier['code'] ?? '')) ?></strong></td>
                         <td><strong><?= e((string) ($supplier['name'] ?? '')) ?></strong></td>
                         <td><?= e((string) ($supplier['branch_name'] ?? 'N/A')) ?></td>
-                        <td><?= e((string) ($supplier['default_currency'] ?? '')) ?></td>
+                        <td><span class="supplier-master-currency"><?= e((string) ($supplier['default_currency'] ?? '')) ?></span></td>
                         <td><?= e((string) (($supplier['contact_person'] ?? '') !== '' ? $supplier['contact_person'] : '—')) ?></td>
                         <td><span class="supplier-contact-stack"><?= e((string) (($supplier['phone'] ?? '') !== '' ? $supplier['phone'] : '—')) ?><small><?= e((string) ($supplier['email'] ?? '')) ?></small></span></td>
                         <td><span class="status-badge <?= (int) ($supplier['is_active'] ?? 0) === 1 ? 'status-active' : 'status-inactive' ?>"><?= (int) ($supplier['is_active'] ?? 0) === 1 ? 'Active' : 'Inactive' ?></span></td>

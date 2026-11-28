@@ -746,7 +746,7 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
                 <button class="btn btn-sm" type="button" data-workspace-action="supplier-history-finder">Supplier Payment</button>
                 <button class="btn btn-sm" type="button" data-workspace-action="add-service" data-workflow-control="add-service" <?= $hasActiveServices ? '' : 'disabled' ?>>Add Service</button>
                 <button class="btn btn-sm" type="button" data-workspace-action="add-reminder">Reminders</button>
-                <button class="btn btn-sm" type="button" data-workspace-action="recent-bookings">Recent Invoices</button>
+                <button class="btn btn-sm" type="button" data-workspace-action="recent-bookings" aria-controls="workspace-recent-bookings" aria-expanded="false">Recent Invoices</button>
             </div>
         </div>
         <div class="legacy-command-row legacy-command-row--secondary">
@@ -809,11 +809,11 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
             <strong><?= e($selectedOperatingBranchCurrency) ?></strong>
         </div>
     </section>
-    <section id="workspace-recent-bookings" class="legacy-band legacy-search-results" hidden>
-        <div class="legacy-service-context legacy-search-results__header">
-            <strong>Recent Invoices</strong>
+    <section id="workspace-recent-bookings" class="legacy-band legacy-search-results recent-invoices" aria-labelledby="workspace-recent-invoices-title" hidden>
+        <div class="legacy-search-results__header">
+            <h2 id="workspace-recent-invoices-title" tabindex="-1">Recent Invoices</h2>
             <div class="legacy-search-results__header-actions">
-                <span><?= e(count($recentBookings)) ?> item<?= count($recentBookings) === 1 ? '' : 's' ?></span>
+                <span><?= count($recentBookings) ?> invoice<?= count($recentBookings) === 1 ? '' : 's' ?></span>
                 <button
                     class="btn btn-sm legacy-search-results__close"
                     type="button"
@@ -822,21 +822,21 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
             </div>
         </div>
         <?php if ($recentBookings === []): ?>
-            <div class="workspace-feedback workspace-feedback--inline legacy-search-results__empty" style="display:block;">No recent invoices found.</div>
+            <p class="legacy-search-results__empty recent-invoices__empty">No recent invoices found.</p>
         <?php else: ?>
-            <div class="legacy-search-results__table-wrap">
+            <div class="legacy-search-results__table-wrap" tabindex="0" role="region" aria-label="Recent invoice results">
                 <table class="legacy-search-results__table">
                     <thead>
                     <tr>
-                        <th>Booking ID</th>
-                        <th>Customer</th>
-                        <th>Passenger</th>
-                        <th>PNR</th>
-                        <th>Route</th>
-                        <th>Invoice Amount</th>
-                        <th>Paid</th>
-                        <th>Balance</th>
-                        <th>Open</th>
+                        <th scope="col">Booking ID</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Passenger</th>
+                        <th scope="col">PNR</th>
+                        <th scope="col">Route</th>
+                        <th scope="col" class="recent-invoices__amount">Invoice Amount</th>
+                        <th scope="col" class="recent-invoices__amount">Paid</th>
+                        <th scope="col" class="recent-invoices__amount">Balance</th>
+                        <th scope="col">Open</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -846,17 +846,19 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
                         if ($recentCurrency === '') {
                             $recentCurrency = 'PKR';
                         }
+                        $recentReference = (string) ($recentBooking['booking_reference'] ?? '');
+                        $recentBalance = (float) ($recentBooking['outstanding_amount'] ?? 0);
                         ?>
                         <tr>
-                            <td><?= e((string) ($recentBooking['booking_reference'] ?? '')) ?></td>
-                            <td><?= e((string) ($recentBooking['customer_name'] ?? '')) ?></td>
-                            <td><?= e((string) ($recentBooking['passenger_names'] ?? 'N/A')) ?></td>
-                            <td><?= e((string) ($recentBooking['pnrs'] ?? 'N/A')) ?></td>
-                            <td><?= e((string) ($recentBooking['routes'] ?? 'N/A')) ?></td>
-                            <td><?= e($recentCurrency . ' ' . number_format((float) ($recentBooking['invoice_amount'] ?? 0), 0)) ?></td>
-                            <td><?= e($recentCurrency . ' ' . number_format((float) ($recentBooking['paid_amount'] ?? 0), 0)) ?></td>
-                            <td><?= e($recentCurrency . ' ' . number_format((float) ($recentBooking['outstanding_amount'] ?? 0), 0)) ?></td>
-                            <td><a class="btn btn-sm legacy-search-results__open" href="<?= e(url('/workspace?booking_id=' . (int) ($recentBooking['id'] ?? 0))) ?>">Open</a></td>
+                            <td class="recent-invoices__reference"><?= e($recentReference) ?></td>
+                            <td class="recent-invoices__detail"><?= e((string) ($recentBooking['customer_name'] ?? '')) ?></td>
+                            <td class="recent-invoices__detail"><?= e((string) ($recentBooking['passenger_names'] ?? 'N/A')) ?></td>
+                            <td class="recent-invoices__detail"><?= e((string) ($recentBooking['pnrs'] ?? 'N/A')) ?></td>
+                            <td class="recent-invoices__detail"><?= e((string) ($recentBooking['routes'] ?? 'N/A')) ?></td>
+                            <td class="recent-invoices__amount"><?= e($recentCurrency . ' ' . number_format((float) ($recentBooking['invoice_amount'] ?? 0), 0)) ?></td>
+                            <td class="recent-invoices__amount"><?= e($recentCurrency . ' ' . number_format((float) ($recentBooking['paid_amount'] ?? 0), 0)) ?></td>
+                            <td class="recent-invoices__amount recent-invoices__balance<?= round($recentBalance) > 0 ? ' recent-invoices__balance--due' : '' ?>"><?= e($recentCurrency . ' ' . number_format($recentBalance, 0)) ?></td>
+                            <td><a class="btn btn-sm legacy-search-results__open" href="<?= e(url('/workspace?booking_id=' . (int) ($recentBooking['id'] ?? 0))) ?>" aria-label="<?= e(trim('Open booking ' . $recentReference)) ?>">Open</a></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -903,27 +905,29 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
     </section>
 
     <?php if ($currentSearchTerm !== '' && count($bookingSearchResults) !== 1): ?>
-        <section class="legacy-band legacy-search-results">
-            <div class="legacy-service-context legacy-search-results__header">
-                <strong>Search Results for “<?= e($currentSearchTerm) ?>”</strong>
-                <span><?= e(count($bookingSearchResults)) ?> match<?= count($bookingSearchResults) === 1 ? '' : 'es' ?></span>
-            </div>
+        <section class="legacy-band legacy-search-results booking-search-results" aria-labelledby="workspace-search-results-title">
+            <header class="legacy-search-results__header">
+                <h2 id="workspace-search-results-title" tabindex="-1">Search Results for “<?= e($currentSearchTerm) ?>”</h2>
+                <div class="legacy-search-results__header-actions">
+                    <span><?= count($bookingSearchResults) ?> matches</span>
+                </div>
+            </header>
             <?php if ($bookingSearchResults === []): ?>
-                <div class="workspace-feedback workspace-feedback--inline legacy-search-results__empty" style="display:block;">No accessible booking found.</div>
+                <p class="legacy-search-results__empty booking-search-results__empty">No accessible booking found. Try an invoice number, receipt number, customer name, or PNR.</p>
             <?php else: ?>
-                <div class="legacy-search-results__table-wrap">
+                <div class="legacy-search-results__table-wrap" tabindex="0" role="region" aria-label="Matching bookings">
                     <table class="legacy-search-results__table">
                         <thead>
                         <tr>
-                            <th>Invoice No.</th>
-                            <th>Customer</th>
-                            <th>Branch</th>
-                            <th>Date</th>
-                            <th>Currency</th>
-                            <th>Outstanding</th>
-                            <th>Service Ref.</th>
-                            <th>Ticket / PNR</th>
-                            <th>Open</th>
+                            <th scope="col">Invoice No.</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Branch</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Currency</th>
+                            <th scope="col" class="booking-search-results__amount">Outstanding</th>
+                            <th scope="col">Service Ref.</th>
+                            <th scope="col">Ticket / PNR</th>
+                            <th scope="col">Open</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -939,17 +943,19 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
                             } elseif (trim((string) ($searchRow['pnr'] ?? '')) !== '') {
                                 $ticketOrPnr .= ' / ' . trim((string) $searchRow['pnr']);
                             }
+                            $searchReference = (string) ($searchRow['booking_reference'] ?? '');
+                            $searchBalance = (float) ($searchRow['total_outstanding'] ?? 0);
                             ?>
                             <tr>
-                                <td><?= e((string) ($searchRow['booking_reference'] ?? '')) ?></td>
-                                <td><?= e((string) ($searchRow['lead_traveler_name'] ?? '')) ?></td>
-                                <td><?= e((string) ($searchRow['branch_name'] ?? '')) ?></td>
+                                <td class="booking-search-results__reference"><?= e($searchReference) ?></td>
+                                <td class="booking-search-results__detail"><?= e((string) ($searchRow['lead_traveler_name'] ?? '')) ?></td>
+                                <td class="booking-search-results__detail"><?= e((string) ($searchRow['branch_name'] ?? '')) ?></td>
                                 <td><?= e((string) ($searchRow['booking_date'] ?? '')) ?></td>
                                 <td><?= e($searchCurrency) ?></td>
-                                <td><?= e($searchCurrency . ' ' . number_format((float) ($searchRow['total_outstanding'] ?? 0), 2)) ?></td>
+                                <td class="booking-search-results__amount booking-search-results__balance<?= round($searchBalance) > 0 ? ' booking-search-results__balance--due' : '' ?>"><?= e($searchCurrency . ' ' . $formatMoney($searchBalance)) ?></td>
                                 <td><?= e((string) (($searchRow['service_line_reference'] ?? '') !== '' ? $searchRow['service_line_reference'] : '-')) ?></td>
-                                <td><?= e($ticketOrPnr !== '' ? $ticketOrPnr : '-') ?></td>
-                                <td><a class="btn btn-sm legacy-search-results__open" href="<?= e(url('/workspace?booking_id=' . (int) ($searchRow['id'] ?? 0))) ?>">Open</a></td>
+                                <td class="booking-search-results__detail"><?= e($ticketOrPnr !== '' ? $ticketOrPnr : '-') ?></td>
+                                <td><a class="btn btn-sm legacy-search-results__open" href="<?= e(url('/workspace?booking_id=' . (int) ($searchRow['id'] ?? 0))) ?>" aria-label="<?= e(trim('Open booking ' . $searchReference)) ?>">Open</a></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -1012,7 +1018,7 @@ $latestRefundPrintUrl = (int) ($workspaceBooking['id'] ?? 0) > 0 && (int) ($acti
 
         <div class="legacy-invoice-header__row legacy-invoice-header__row--support">
             <label class="legacy-field legacy-invoice-header__title"><span>Invoice Title - C/o</span><input type="text" name="party_label" value="<?= e($workspaceBooking['partyLabel']) ?>"></label>
-            <label class="legacy-field legacy-field--remarks legacy-invoice-header__remarks"><span>Invoice Remarks</span><input type="text" name="remarks" value="<?= e($workspaceBooking['remarks']) ?>"></label>
+            <label class="legacy-field legacy-field--remarks legacy-invoice-header__remarks"><span>Invoice Remarks</span><textarea name="remarks" rows="1" maxlength="4000" data-invoice-remarks><?= e($workspaceBooking['remarks']) ?></textarea></label>
         </div>
         <button class="legacy-invoice-header__submit-helper" type="submit" tabindex="-1" aria-hidden="true" hidden><?= $workspaceBooking['id'] > 0 ? 'Update' : 'Save' ?></button>
     </form>
@@ -2404,9 +2410,9 @@ Kept here in case manual service save is needed again later.
         <label><span>Total Payable</span><input id="commercial-bottom-payable" type="text" value="<?= e($airlinePayable) ?>" readonly></label>
     </div>
 
-    <div id="dock-panel-reminders" class="legacy-reminders-shell">
+    <div id="dock-panel-reminders" class="legacy-reminders-shell" role="region" aria-labelledby="workspace-reminders-title">
         <section class="legacy-payment-panel legacy-reminders-panel">
-            <div class="legacy-payment-panel__title">REMINDERS</div>
+            <h2 class="legacy-payment-panel__title" id="workspace-reminders-title">Reminders</h2>
             <div class="legacy-payment-panel__body legacy-reminders-panel__body">
                 <div class="legacy-reminder-counts" data-reminder-summary>
                     <div class="legacy-reminder-chip">
@@ -2418,7 +2424,7 @@ Kept here in case manual service save is needed again later.
                         <strong><?= e((string) ($reminderCounts['due'] ?? 0)) ?></strong>
                     </div>
                     <div class="legacy-reminder-chip legacy-reminder-chip--overdue">
-                       
+                        <span>Overdue</span>
                         <strong><?= e((string) ($reminderCounts['overdue'] ?? 0)) ?></strong>
                     </div>
                     <div class="legacy-reminder-chip">
@@ -2431,6 +2437,9 @@ Kept here in case manual service save is needed again later.
                     </div>
                 </div>
 
+                <?php if (! $remindersReady): ?>
+                    <p class="legacy-reminders-panel__notice">Save the booking to add a reminder.</p>
+                <?php endif; ?>
                 <form
                     method="post"
                     action="<?= e(url('/workspace/reminders/save')) ?>"
@@ -2512,8 +2521,8 @@ Kept here in case manual service save is needed again later.
         </section>
 
         <section class="legacy-payment-panel legacy-reminders-panel legacy-reminders-panel--register">
-            <div class="legacy-payment-panel__title">OPEN REMINDERS</div>
-            <div class="legacy-payment-panel__body legacy-reminders-panel__body">
+            <h3 class="legacy-payment-panel__title" id="workspace-open-reminders-title">OPEN REMINDERS</h3>
+            <div class="legacy-payment-panel__body legacy-reminders-panel__body" tabindex="0" role="region" aria-labelledby="workspace-open-reminders-title">
                 <table class="legacy-table legacy-reminders-table" data-reminder-table>
                     <thead>
                         <tr>
@@ -2534,6 +2543,8 @@ Kept here in case manual service save is needed again later.
                             <?php
                             $reminderStatusKey = (string) ($reminderRow['statusKey'] ?? 'open');
                             $canTransitionReminder = in_array($reminderStatusKey, ['open', 'due'], true);
+                            $reminderDueAt = strtotime((string) ($reminderRow['dueAtRaw'] ?? ''));
+                            $reminderIsOverdue = $reminderDueAt !== false && $reminderDueAt <= time();
                             $reminderEditUrl = url('/workspace?booking_id=' . (int) ($workspaceBooking['id'] ?? 0) . '&reminder_edit=' . (int) ($reminderRow['id'] ?? 0) . '#dock-panel-reminders');
                             ?>
                             <tr>
@@ -2544,15 +2555,23 @@ Kept here in case manual service save is needed again later.
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?= e((string) ($reminderRow['title'] ?? '')) ?>
+                                    <strong><?= e((string) ($reminderRow['title'] ?? '')) ?></strong>
+                                    <?php if (($reminderRow['priority'] ?? '') === 'High'): ?>
+                                        <span class="legacy-reminder-status legacy-reminder-status--due">High priority</span>
+                                    <?php endif; ?>
                                     <?php if (trim((string) ($reminderRow['note'] ?? '')) !== ''): ?>
                                         <br><small><?= e((string) ($reminderRow['note'] ?? '')) ?></small>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= e((string) ($reminderRow['linkedTo'] ?? 'Booking File')) ?></td>
-                                <td><?= e((string) ($reminderRow['dueAt'] ?? '')) ?></td>
+                                <td>
+                                    <?= e((string) ($reminderRow['dueAt'] ?? '')) ?>
+                                    <?php if ($reminderIsOverdue): ?>
+                                        <br><span class="legacy-reminder-status legacy-reminder-status--overdue">Overdue</span>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?= e((string) ($reminderRow['channel'] ?? '')) ?></td>
-                                <td><?= e((string) ($reminderRow['status'] ?? 'Open')) ?></td>
+                                <td><span class="legacy-reminder-status<?= $reminderStatusKey === 'due' ? ' legacy-reminder-status--due' : '' ?>"><?= e((string) ($reminderRow['status'] ?? 'Open')) ?></span></td>
                                 <td>
                                     <div class="legacy-reminder-actions">
                                         <?php if (empty($reminderRow['isSystemGenerated'])): ?>
@@ -2563,7 +2582,7 @@ Kept here in case manual service save is needed again later.
                                                 <?= \App\Helpers\Csrf::input() ?>
                                                 <input type="hidden" name="booking_id" value="<?= e((string) ($workspaceBooking['id'] ?? 0)) ?>">
                                                 <input type="hidden" name="reminder_id" value="<?= e((string) ($reminderRow['id'] ?? 0)) ?>">
-                                                <button class="btn btn-sm" type="submit">Complete</button>
+                                                <button class="btn btn-sm legacy-reminder-actions__complete" type="submit">Complete</button>
                                             </form>
                                             <form method="post" action="<?= e(url('/workspace/reminders/dismiss')) ?>">
                                                 <?= \App\Helpers\Csrf::input() ?>
@@ -2584,7 +2603,7 @@ Kept here in case manual service save is needed again later.
         </section>
 
         <section class="legacy-payment-panel legacy-reminders-panel legacy-reminders-panel--alerts">
-            <div class="legacy-payment-panel__title">RECEIVABLE ALERTS</div>
+            <h3 class="legacy-payment-panel__title" id="workspace-receivable-alerts-title">RECEIVABLE ALERTS</h3>
             <div class="legacy-payment-panel__body legacy-reminders-panel__body">
                 <div
                     class="legacy-receivable-alerts"
@@ -2606,6 +2625,7 @@ Kept here in case manual service save is needed again later.
                             <?php endforeach; ?>
                         </div>
                     </div>
+                <div class="legacy-reminders-table-wrap" tabindex="0" role="region" aria-labelledby="workspace-receivable-alerts-title">
                 <table class="legacy-table legacy-reminders-table" data-receivable-alert-table>
                     <thead>
                         <tr>
@@ -2650,14 +2670,63 @@ Kept here in case manual service save is needed again later.
                     </tbody>
                 </table>
                 </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="legacy-payment-panel legacy-reminders-panel legacy-reminders-panel--closed">
+            <h3 class="legacy-payment-panel__title" id="workspace-closed-reminders-title">CLOSED REMINDERS</h3>
+            <div class="legacy-payment-panel__body legacy-reminders-panel__body" tabindex="0" role="region" aria-labelledby="workspace-closed-reminders-title">
+                <table class="legacy-table legacy-reminders-table" data-reminder-closed-table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Task</th>
+                            <th>Linked To</th>
+                            <th>Due</th>
+                            <th>Channel</th>
+                            <th>Status</th>
+                            <th>Closed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if ($closedReminderRows === []): ?>
+                            <tr><td colspan="7" class="empty-cell">No completed or dismissed reminders yet.</td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($closedReminderRows as $reminderRow): ?>
+                            <tr>
+                                <td>
+                                    <?= e((string) ($reminderRow['type'] ?? 'Reminder')) ?>
+                                    <?php if (!empty($reminderRow['isSystemGenerated'])): ?>
+                                        <br><small>System</small>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?= e((string) ($reminderRow['title'] ?? '')) ?>
+                                    <?php if (trim((string) ($reminderRow['note'] ?? '')) !== ''): ?>
+                                        <br><small><?= e((string) ($reminderRow['note'] ?? '')) ?></small>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= e((string) ($reminderRow['linkedTo'] ?? 'Booking File')) ?></td>
+                                <td><?= e((string) ($reminderRow['dueAt'] ?? '')) ?></td>
+                                <td><?= e((string) ($reminderRow['channel'] ?? '')) ?></td>
+                                <td><span class="legacy-reminder-status<?= ($reminderRow['statusKey'] ?? '') === 'completed' ? ' legacy-reminder-status--complete' : '' ?>"><?= e((string) ($reminderRow['status'] ?? 'Closed')) ?></span></td>
+                                <td><span class="muted-text">Closed</span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
         </section>
     </div>
 
-    <div id="dock-panel-documents" class="legacy-documents-shell">
+    <div id="dock-panel-documents" class="legacy-documents-shell" role="region" aria-labelledby="workspace-documents-title">
         <section class="legacy-payment-panel legacy-documents-panel">
-            <div class="legacy-payment-panel__title">DOCUMENTS</div>
+            <h2 class="legacy-payment-panel__title" id="workspace-documents-title">Documents</h2>
             <div class="legacy-payment-panel__body legacy-documents-panel__body">
+                <?php if (! $documentsReady): ?>
+                    <p class="legacy-documents-panel__notice">Save the booking to upload documents.</p>
+                <?php endif; ?>
                 <form
                     method="post"
                     action="<?= e(url('/workspace/documents/upload')) ?>"
@@ -2708,9 +2777,9 @@ Kept here in case manual service save is needed again later.
                         </select>
                     </label>
 
-                    <label>
-                        <span>Choose File</span>
-                        <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png,.webp" required data-document-file-input <?= $documentsReady ? '' : 'disabled' ?>>
+                    <label class="legacy-documents-form__file">
+                        <span><span id="workspace-document-file-label">Choose File</span> <small id="workspace-document-file-types">PDF, JPG, PNG, WebP</small></span>
+                        <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-labelledby="workspace-document-file-label" aria-describedby="workspace-document-file-types" required data-document-file-input <?= $documentsReady ? '' : 'disabled' ?>>
                     </label>
 
                     <label class="legacy-documents-form__wide legacy-documents-form__notes">
@@ -2729,8 +2798,8 @@ Kept here in case manual service save is needed again later.
         </section>
 
         <section class="legacy-payment-panel legacy-documents-panel legacy-documents-panel--register">
-            <div class="legacy-payment-panel__title">CURRENT DOCUMENTS</div>
-            <div class="legacy-payment-panel__body legacy-documents-panel__body">
+            <h3 class="legacy-payment-panel__title" id="workspace-document-register-title">CURRENT DOCUMENTS</h3>
+            <div class="legacy-payment-panel__body legacy-documents-panel__body" tabindex="0" role="region" aria-labelledby="workspace-document-register-title">
                 <table class="legacy-table">
                     <thead>
                         <tr>
@@ -2753,7 +2822,7 @@ Kept here in case manual service save is needed again later.
                             <tr>
                                 <td><?= e((string) ($documentRow['type'] ?? 'Document')) ?></td>
                                 <td>
-                                    <?= e((string) ($documentRow['title'] ?? '')) ?>
+                                    <strong><?= e((string) ($documentRow['title'] ?? '')) ?></strong>
                                     <?php if (trim((string) ($documentRow['notes'] ?? '')) !== ''): ?>
                                         <br><small><?= e((string) $documentRow['notes']) ?></small>
                                     <?php endif; ?>
@@ -2761,7 +2830,7 @@ Kept here in case manual service save is needed again later.
                                 <td><?= e((string) ($documentRow['linkedTo'] ?? 'Booking File')) ?></td>
                                 <td><?= e((string) ($documentRow['fileName'] ?? '')) ?></td>
                                 <td><?= e((string) ($documentRow['fileSize'] ?? '')) ?></td>
-                                <td><?= e((string) ($documentRow['status'] ?? 'Active')) ?></td>
+                                <td><span class="legacy-document-status" data-document-status="<?= e((string) ($documentRow['statusRaw'] ?? 'active')) ?>"><?= e((string) ($documentRow['status'] ?? 'Active')) ?></span></td>
                                 <td><?= e((string) ($documentRow['updatedAt'] ?? '')) ?></td>
                                 <td>
                                     <div class="legacy-documents-actions">
@@ -2785,50 +2854,6 @@ Kept here in case manual service save is needed again later.
             </div>
         </section>
 
-        <section class="legacy-payment-panel legacy-reminders-panel legacy-reminders-panel--closed">
-            <div class="legacy-payment-panel__title">CLOSED REMINDERS</div>
-            <div class="legacy-payment-panel__body legacy-reminders-panel__body">
-                <table class="legacy-table legacy-reminders-table" data-reminder-closed-table>
-                    <thead>
-                        <tr>
-                            <th>Type</th>
-                            <th>Task</th>
-                            <th>Linked To</th>
-                            <th>Due</th>
-                            <th>Channel</th>
-                            <th>Status</th>
-                            <th>Closed</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($closedReminderRows === []): ?>
-                            <tr><td colspan="7" class="empty-cell">No completed or dismissed reminders yet.</td></tr>
-                        <?php endif; ?>
-                        <?php foreach ($closedReminderRows as $reminderRow): ?>
-                            <tr>
-                                <td>
-                                    <?= e((string) ($reminderRow['type'] ?? 'Reminder')) ?>
-                                    <?php if (!empty($reminderRow['isSystemGenerated'])): ?>
-                                        <br><small>System</small>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?= e((string) ($reminderRow['title'] ?? '')) ?>
-                                    <?php if (trim((string) ($reminderRow['note'] ?? '')) !== ''): ?>
-                                        <br><small><?= e((string) ($reminderRow['note'] ?? '')) ?></small>
-                                    <?php endif; ?>
-                                </td>
-                                <td><?= e((string) ($reminderRow['linkedTo'] ?? 'Booking File')) ?></td>
-                                <td><?= e((string) ($reminderRow['dueAt'] ?? '')) ?></td>
-                                <td><?= e((string) ($reminderRow['channel'] ?? '')) ?></td>
-                                <td><?= e((string) ($reminderRow['status'] ?? 'Closed')) ?></td>
-                                <td><span class="muted-text">Closed</span></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
     </div>
 
     <div class="legacy-bottom-bar">
@@ -2837,34 +2862,67 @@ Kept here in case manual service save is needed again later.
         <button class="legacy-bottom-button" type="button" data-workspace-action="delete-booking" data-booking-gated-control <?= $workspaceBooking['id'] > 0 ? '' : 'disabled' ?>>Delete</button>
         <button class="legacy-bottom-button" type="button" data-workspace-action="search-booking">Search</button>
         <button class="legacy-bottom-button" type="button" data-workspace-action="add-reminder">Reminder</button>
-        <button class="legacy-bottom-button" type="button" data-workspace-action="print">Print</button>
+        <button class="legacy-bottom-button" type="button" data-workspace-action="print" aria-controls="dock-panel-print" aria-expanded="false">Print</button>
         <button class="legacy-bottom-button" type="button" data-workspace-action="invoice-status"><?= e($bookingStatusOptions[$workspaceBooking['status']] ?? 'Inv. Status') ?></button>
-        <button class="legacy-bottom-button" type="button" data-workspace-action="detail-remarks">Detail Remarks</button>
+        <button class="legacy-bottom-button" type="button" data-workspace-action="detail-remarks" aria-haspopup="dialog" aria-controls="workspace-remarks-dialog">Detail Remarks</button>
         <button class="legacy-bottom-button" type="button" data-workspace-action="supplier-settlement" data-booking-gated-control <?= $workspaceBooking['id'] > 0 ? '' : 'disabled' ?>>Suppliers</button>
         <a class="legacy-bottom-button <?= $workspaceBooking['id'] > 0 ? '' : 'is-disabled' ?>" href="<?= e($ledgerUrl) ?>" <?= $workspaceBooking['id'] > 0 ? 'target="_blank" rel="noopener"' : 'aria-disabled="true" tabindex="-1"' ?> data-booking-gated-control data-customer-ledger-link>Ledger</a>
         <button class="legacy-bottom-button legacy-bottom-button--receipt" type="button" data-workspace-action="payment-history" data-workflow-control="payment-history">Receipt</button>
     </div>
 
-    <section class="customer-picker-modal" data-payment-history-modal hidden aria-hidden="true">
+    <dialog id="workspace-remarks-dialog" class="workspace-remarks-dialog" aria-labelledby="workspace-remarks-title" data-workspace-remarks-dialog>
+        <header class="workspace-remarks-dialog__header">
+            <h2 id="workspace-remarks-title">Detail Remarks</h2>
+            <button class="btn btn-sm" type="button" data-workspace-remarks-close>Close</button>
+        </header>
+        <form method="dialog" class="workspace-remarks-dialog__form">
+            <label for="workspace-remarks-editor">Invoice Remarks</label>
+            <textarea id="workspace-remarks-editor" rows="6" maxlength="4000" aria-describedby="workspace-remarks-help" autofocus></textarea>
+            <p id="workspace-remarks-help">Remarks are saved with the booking.</p>
+            <div class="workspace-remarks-dialog__actions">
+                <button class="btn btn-sm" type="button" data-workspace-remarks-close>Cancel</button>
+                <button class="btn btn-primary btn-sm" type="submit">Apply Remarks</button>
+            </div>
+        </form>
+    </dialog>
+
+    <section id="dock-panel-print" class="legacy-band legacy-search-results workspace-print-panel" aria-labelledby="workspace-print-title" hidden>
+        <header class="legacy-search-results__header">
+            <h2 id="workspace-print-title" tabindex="-1">Print Documents</h2>
+            <button class="btn btn-sm legacy-search-results__close" type="button" data-workspace-close-section="dock-panel-print">Close</button>
+        </header>
+        <p class="workspace-print-panel__notice" data-workspace-print-draft <?= $workspaceBooking['id'] > 0 ? 'hidden' : '' ?>>Save the booking to preview or print its documents.</p>
+        <ul class="workspace-print-panel__list" data-workspace-print-options <?= $workspaceBooking['id'] > 0 ? '' : 'hidden' ?>>
+            <?php foreach ($printPresets as $printDocument => $printLabel): ?>
+                <li class="workspace-print-panel__document">
+                    <strong><?= e($printLabel) ?></strong>
+                    <div class="workspace-print-panel__actions">
+                        <a class="btn btn-sm" target="_blank" rel="noopener" data-workspace-print-doc="<?= e($printDocument) ?>" aria-label="<?= e('Preview ' . $printLabel) ?>">Preview</a>
+                        <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" data-workspace-print-doc="<?= e($printDocument) ?>" data-workspace-auto-print aria-label="<?= e('Print ' . $printLabel) ?>">Print</a>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+
+    <section class="customer-picker-modal payment-history-modal" data-payment-history-modal hidden aria-hidden="true">
         <div class="customer-picker-modal__backdrop" data-payment-history-close></div>
         <div class="customer-picker-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="payment-history-title">
             <header class="customer-picker-modal__header">
                 <div>
-                    <strong id="payment-history-title">Payment History</strong>
+                    <strong id="payment-history-title" tabindex="-1">Payment History</strong>
                 </div>
                 <button class="btn btn-sm" type="button" data-payment-history-close>Close</button>
             </header>
             <div class="customer-picker-modal__body">
-                <div class="workspace-feedback workspace-feedback--inline" data-payment-history-summary style="display:block;margin-bottom:12px;">
-                    Current Invoice Total:
-                    <strong><?= e($currentInvoiceAmount) ?></strong>
-                    <span style="margin-left:12px;">Outstanding:
-                        <strong><?= e($currentInvoiceBalance) ?></strong>
-                    </span>
-                </div>
+                <dl class="payment-history-summary">
+                    <div><dt>Current Invoice Total</dt><dd data-payment-history-total><?= e($invoiceCurrency . ' ' . $formatMoney($currentInvoiceAmountValue)) ?></dd></div>
+                    <div class="payment-history-summary__outstanding"><dt>Outstanding</dt><dd data-payment-history-outstanding><?= e($invoiceCurrency . ' ' . $formatMoney($effectiveCurrentInvoiceDueValue)) ?></dd></div>
+                </dl>
                 <div class="legacy-modal-grid">
                     <article>
-                        <h3>Receipt History</h3>
+                        <h3 id="payment-history-receipts-title">Receipt History</h3>
+                        <div class="payment-history-scroll" tabindex="0" role="region" aria-labelledby="payment-history-receipts-title">
                         <table class="legacy-table payment-history-table">
                             <thead><tr><th>Receipt</th><th>Date</th><th>Curr.</th><th>Amount Received</th><th>Returned / Refunded</th><th>Applied</th><th>Method</th><th>Status</th><th>Print</th><th>Actions</th></tr></thead>
                             <tbody data-payment-history-receipts-body>
@@ -2894,7 +2952,7 @@ Kept here in case manual service save is needed again later.
                                     <td><?= e($formatMoney((float) $receiptRow['allocatedAmount'])) ?></td>
                                     <td><?= e(ucwords(str_replace('_', ' ', $receiptDisplayMethod))) ?></td>
                                     <td><span class="payment-history-status <?= e($receiptStatusClass) ?>"><?= e($receiptIsInternalAdjustment ? $receiptDisplayStatus : $formatStatusLabel($receiptDisplayStatus)) ?></span></td>
-                                    <td><?php if ($receiptPrintUrl !== ''): ?><a href="<?= e($receiptPrintUrl) ?>" target="_blank" rel="noopener">Print</a><?php else: ?>-<?php endif; ?></td>
+                                    <td><?php if ($receiptPrintUrl !== ''): ?><a class="btn btn-sm payment-history-print" href="<?= e($receiptPrintUrl) ?>" target="_blank" rel="noopener">Print</a><?php else: ?>-<?php endif; ?></td>
                                     <td>
                                         <div class="payment-history-actions">
                                             <?php if (! $receiptIsInternalAdjustment): ?>
@@ -2931,10 +2989,12 @@ Kept here in case manual service save is needed again later.
                             <?php if (($customerPaymentFoundation['receipts'] ?? []) === []): ?><tr><td colspan="10" class="empty-cell">No receipts recorded yet.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
+                        </div>
                     </article>
                     <article>
-                        <h3>Allocation History</h3>
-                        <table class="legacy-table">
+                        <h3 id="payment-history-allocations-title">Allocation History</h3>
+                        <div class="payment-history-scroll" tabindex="0" role="region" aria-labelledby="payment-history-allocations-title">
+                        <table class="legacy-table payment-history-allocation-table">
                             <thead><tr><th>Allocated At</th><th>Receipt</th><th>Type</th><th>Booking</th><th>Svc Line</th><th>Service</th><th>Passenger</th><th>Allocated</th><th>Remaining After This Allocation</th><th>Trail</th></tr></thead>
                             <tbody data-payment-history-allocations-body>
                             <?php foreach ($paymentHistoryAllocations as $allocationRow): ?>
@@ -2963,11 +3023,13 @@ Kept here in case manual service save is needed again later.
                             <?php if ($paymentHistoryAllocations === []): ?><tr><td colspan="10" class="empty-cell">No allocations posted yet.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
+                        </div>
                     </article>
                     <?php if ($outgoingBookingCredits !== []): ?>
                         <article>
-                            <h3>Credit Applied To Other Bookings</h3>
-                            <table class="legacy-table">
+                            <h3 id="payment-history-credit-title">Credit Applied To Other Bookings</h3>
+                            <div class="payment-history-scroll" tabindex="0" role="region" aria-labelledby="payment-history-credit-title">
+                            <table class="legacy-table payment-history-credit-table">
                                 <thead><tr><th>Date</th><th>Source Receipt</th><th>Used On Booking</th><th>Amount</th><th>Trail</th></tr></thead>
                                 <tbody>
                                 <?php foreach ($outgoingBookingCredits as $creditTransfer): ?>
@@ -2975,6 +3037,7 @@ Kept here in case manual service save is needed again later.
                                 <?php endforeach; ?>
                                 </tbody>
                             </table>
+                            </div>
                         </article>
                     <?php endif; ?>
                 </div>
@@ -2987,7 +3050,7 @@ Kept here in case manual service save is needed again later.
         <div class="customer-picker-modal__dialog payment-receipt-manager-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-receipt-manager-title">
             <header class="customer-picker-modal__header payment-receipt-manager-header">
                 <div>
-                    <strong id="payment-receipt-manager-title">Manage Receipt</strong>
+                    <strong id="payment-receipt-manager-title" tabindex="-1">Manage Receipt</strong>
                     <span data-payment-receipt-manager-subtitle>Select a receipt to view its details.</span>
                 </div>
                 <button class="btn btn-sm" type="button" data-payment-receipt-manager-close>Close</button>
@@ -2997,7 +3060,7 @@ Kept here in case manual service save is needed again later.
                 <div class="payment-receipt-manager-summary" data-payment-receipt-manager-summary></div>
                 <div class="payment-receipt-manager-sections">
                     <section class="payment-receipt-manager-section" data-payment-receipt-notes-section>
-                        <div class="payment-receipt-manager-section__heading"><div><h3>Receipt Notes</h3><p>Update reference and payment details without changing the amount.</p></div><span class="payment-receipt-manager-section__badge">Administrative</span></div>
+                        <div class="payment-receipt-manager-section__heading"><h3>Receipt Notes</h3></div>
                         <form method="post" action="<?= e(url('/workspace/payments/receipts/metadata-save')) ?>" data-payment-receipt-notes-form>
                             <?= \App\Helpers\Csrf::input() ?>
                             <input type="hidden" name="booking_id" value="<?= e((string) ($workspaceBooking['id'] ?? 0)) ?>">
@@ -3007,12 +3070,12 @@ Kept here in case manual service save is needed again later.
                                 <label><span>Bank / payment details</span><input type="text" name="receipt_bank_card_detail" maxlength="190"></label>
                                 <label class="payment-receipt-manager-grid__full"><span>Payment notes</span><input type="text" name="receipt_remarks" maxlength="4000"></label>
                             </div>
-                            <div class="payment-receipt-manager-section__footer"><span>Notes are retained in the receipt audit trail.</span><button class="btn btn-primary btn-sm" type="submit">Save Notes</button></div>
+                            <div class="payment-receipt-manager-section__footer"><button class="btn btn-primary btn-sm" type="submit">Save Notes</button></div>
                         </form>
                     </section>
 
                     <section class="payment-receipt-manager-section payment-receipt-manager-section--correction" data-payment-receipt-correction-section>
-                        <div class="payment-receipt-manager-section__heading"><div><h3>Correct Received Amount</h3><p>Use only when the recorded amount does not match the money actually received.</p></div><span class="payment-receipt-manager-section__badge">Financial correction</span></div>
+                        <div class="payment-receipt-manager-section__heading"><h3>Correct Received Amount</h3></div>
                         <form method="post" action="<?= e(url('/workspace/payments/receipts/amount-correct')) ?>" data-payment-receipt-correction-form>
                             <?= \App\Helpers\Csrf::input() ?>
                             <input type="hidden" name="booking_id" value="<?= e((string) ($workspaceBooking['id'] ?? 0)) ?>">
@@ -3020,7 +3083,7 @@ Kept here in case manual service save is needed again later.
                             <input type="hidden" name="expected_received_amount" value="">
                             <div class="payment-receipt-manager-grid">
                                 <label><span>Recorded amount</span><input type="text" data-payment-receipt-recorded-amount readonly></label>
-                                <label><span>Actual amount received</span><input type="number" name="corrected_received_amount" min="0.01" step="0.01" required></label>
+                                <label><span>Actual amount received</span><input type="number" name="corrected_received_amount" min="1" step="1" required></label>
                                 <label class="payment-receipt-manager-grid__full"><span>Reason for correction</span><input type="text" name="correction_reason" minlength="5" maxlength="1000" required></label>
                             </div>
                             <div class="payment-receipt-manager-section__footer"><span>Creates a balancing journal and audit entry.</span><button class="btn btn-primary btn-sm" type="submit">Save Correction</button></div>
@@ -3028,7 +3091,7 @@ Kept here in case manual service save is needed again later.
                     </section>
 
                     <section class="payment-receipt-manager-section payment-receipt-manager-section--correction" data-payment-receipt-account-section>
-                        <div class="payment-receipt-manager-section__heading"><div><h3>Correct Receipt Account</h3><p>Use when the receipt was recorded against the wrong cash or bank account. The amount and allocations stay unchanged.</p></div><span class="payment-receipt-manager-section__badge">Financial correction</span></div>
+                        <div class="payment-receipt-manager-section__heading"><h3>Correct Receipt Account</h3></div>
                         <form method="post" action="<?= e(url('/workspace/payments/receipts/account-correct')) ?>" data-payment-receipt-account-form>
                             <?= \App\Helpers\Csrf::input() ?>
                             <input type="hidden" name="booking_id" value="<?= e((string) ($workspaceBooking['id'] ?? 0)) ?>">
@@ -3039,12 +3102,12 @@ Kept here in case manual service save is needed again later.
                                 <label><span>Actual receiving account</span><select name="corrected_treasury_account_id" required data-payment-receipt-account-select><option value="">Select account</option></select></label>
                                 <label class="payment-receipt-manager-grid__full"><span>Reason for correction</span><input type="text" name="correction_reason" minlength="5" maxlength="1000" required></label>
                             </div>
-                            <div class="payment-receipt-manager-section__footer"><span>Balances are reclassified with journals; this is not a physical transfer.</span><button class="btn btn-primary btn-sm" type="submit">Correct Account</button></div>
+                            <div class="payment-receipt-manager-section__footer"><span>Reclassifies the balance between accounts.</span><button class="btn btn-primary btn-sm" type="submit">Correct Account</button></div>
                         </form>
                     </section>
 
                     <section class="payment-receipt-manager-section payment-receipt-manager-section--danger" data-payment-receipt-void-section>
-                        <div class="payment-receipt-manager-section__heading"><div><h3>Void Receipt</h3><p>Only use this when no money was actually received. Existing financial controls still apply.</p></div><span class="payment-receipt-manager-section__badge">Reversible by audit</span></div>
+                        <div class="payment-receipt-manager-section__heading"><h3>Void Receipt</h3></div>
                         <form method="post" action="<?= e(url('/workspace/payments/receipts/void')) ?>" data-payment-receipt-void-form>
                             <?= \App\Helpers\Csrf::input() ?>
                             <input type="hidden" name="booking_id" value="<?= e((string) ($workspaceBooking['id'] ?? 0)) ?>">
@@ -3066,7 +3129,7 @@ Kept here in case manual service save is needed again later.
         </div>
     </section>
 
-    <section class="customer-picker-modal financial-finder-modal financial-finder-modal--customer" data-customer-dues-modal hidden aria-hidden="true" data-customer-dues-url="<?= e($duesFinderUrl) ?>">
+    <section class="customer-picker-modal financial-finder-modal financial-finder-modal--customer customer-dues-flow" data-customer-dues-modal hidden aria-hidden="true" data-customer-dues-url="<?= e($duesFinderUrl) ?>">
         <div class="customer-picker-modal__backdrop" data-customer-dues-close></div>
         <div class="customer-picker-modal__dialog financial-finder-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-dues-title">
             <header class="customer-picker-modal__header financial-finder-header">
@@ -3074,8 +3137,8 @@ Kept here in case manual service save is needed again later.
                     <strong id="customer-dues-title">Customer Dues Finder</strong>
                 </div>
                 <div class="customer-picker-modal__actions">
-                    <a class="btn btn-primary btn-sm" href="<?= e($globalCustomerPaymentUrl) ?>">Lump-Sum Customer Payment</a>
-                    <button class="btn btn-primary btn-sm" type="button" data-customer-advance-open>Customer Advance</button>
+                    <a class="btn btn-sm" href="<?= e($globalCustomerPaymentUrl) ?>">Lump-Sum Customer Payment</a>
+                    <button class="btn btn-sm" type="button" data-customer-advance-open>Customer Advance</button>
                     <button class="btn btn-sm" type="button" data-customer-dues-close>Close</button>
                 </div>
             </header>
@@ -3084,35 +3147,37 @@ Kept here in case manual service save is needed again later.
                     <label class="station-field span-4"><span>Search Customer</span><input type="text" value="" placeholder="Name / mobile / passport / family ID" data-customer-dues-search></label>
                     <label class="station-field span-2"><span>Currency Filter</span><select data-customer-dues-currency-filter><option value="">All</option><option value="PKR">PKR</option><option value="AED">AED</option><option value="USD">USD</option></select></label>
                 </div>
-                <div class="workspace-feedback workspace-feedback--inline" data-customer-dues-feedback hidden></div>
+                <div class="workspace-feedback workspace-feedback--inline" data-customer-dues-feedback role="status" hidden></div>
                 <div class="legacy-modal-grid top-gap financial-finder-results">
                     <article class="financial-finder-card">
-                        <h3>Matching Customers</h3>
-                        <table class="legacy-table">
+                        <h3 id="customer-dues-results-title">Matching Customers</h3>
+                        <div class="customer-dues-results-wrap" tabindex="0" role="region" aria-labelledby="customer-dues-results-title">
+                        <table class="legacy-table customer-dues-results-table">
                             <thead><tr><th>Customer</th><th>Passport</th><th>Mobile</th><th>Branch</th><th>Outstanding Balance</th><th>Action</th></tr></thead>
                             <tbody data-customer-dues-customers-body>
                                 <tr><td colspan="6" class="empty-cell">Search a customer to load outstanding balances.</td></tr>
                             </tbody>
                         </table>
+                        </div>
                     </article>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="customer-picker-modal customer-picker-modal--child financial-finder-modal financial-finder-modal--customer-invoices" data-customer-dues-invoices-modal hidden aria-hidden="true">
+    <section class="customer-picker-modal customer-picker-modal--child financial-finder-modal financial-finder-modal--customer-invoices customer-dues-flow" data-customer-dues-invoices-modal hidden aria-hidden="true">
         <div class="customer-picker-modal__backdrop" data-customer-dues-invoices-close></div>
         <div class="customer-picker-modal__dialog financial-finder-dialog financial-finder-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="customer-dues-invoices-title">
             <header class="customer-picker-modal__header financial-finder-header">
                 <div>
-                    <strong id="customer-dues-invoices-title">Outstanding Invoices</strong>
+                    <strong id="customer-dues-invoices-title" tabindex="-1">Outstanding Invoices</strong>
                 </div>
                 <button class="btn btn-sm" type="button" data-customer-dues-invoices-close>Back to Customers</button>
             </header>
             <div class="customer-picker-modal__body financial-finder-body">
-                <div class="workspace-feedback workspace-feedback--inline customer-dues-invoices-summary" data-customer-dues-selected-summary style="display:block;">No customer selected.</div>
+                <div class="customer-dues-invoices-summary" data-customer-dues-selected-summary role="status">No customer selected.</div>
                 <article class="financial-finder-card customer-dues-invoices-card">
-                    <div class="customer-dues-invoices-table-wrap">
+                    <div class="customer-dues-invoices-table-wrap" tabindex="0" role="region" aria-label="Matching outstanding invoices">
                         <table class="legacy-table">
                             <thead><tr><th>Booking / Invoice</th><th>Booking Date</th><th>Service Type</th><th>Passenger</th><th>Currency</th><th>Invoice Amount</th><th>Paid</th><th>Outstanding</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
                             <tbody data-customer-dues-invoices-body>
@@ -3153,7 +3218,7 @@ Kept here in case manual service save is needed again later.
                     <h3>Edit Existing Advance</h3>
                     <div class="customer-advance-form-grid customer-advance-form-grid--receive">
                         <label class="station-field"><span>Branch</span><select data-customer-advance-edit-branch-filter><?php foreach ($branchOptions as $branchRow): ?><option value="<?= e((string) $branchRow['id']) ?>" <?= (int) $branchRow['id'] === (int) $workspaceBooking['branchId'] ? 'selected' : '' ?>><?= e($compactBranchName((string) $branchRow['name'])) ?></option><?php endforeach; ?></select></label>
-                        <label class="station-field"><span>Advance</span><select data-customer-advance-edit-picker><option value="">Select customer advance</option></select></label>
+                        <label class="station-field customer-advance-account-field"><span>Advance</span><select data-customer-advance-edit-picker><option value="">Select customer advance</option></select></label>
                         <label class="station-field"><span>Date</span><input type="date" name="advance_date" data-customer-advance-edit-date required></label>
                         <label class="station-field"><span>Currency</span><select name="receipt_currency" data-customer-advance-edit-currency required><?php foreach (['PKR', 'AED', 'USD'] as $currencyOption): ?><option value="<?= e($currencyOption) ?>"><?= e($currencyOption) ?></option><?php endforeach; ?></select></label>
                         <label class="station-field"><span>Amount</span><input type="number" step="0.01" min="0.01" name="advance_amount" data-customer-advance-edit-amount required></label>
@@ -3210,7 +3275,7 @@ Kept here in case manual service save is needed again later.
                             <label class="station-field"><span>Branch</span><select name="branch_id" data-customer-advance-branch><?php foreach ($branchOptions as $branchRow): ?><option value="<?= e((string) $branchRow['id']) ?>" <?= (int) $branchRow['id'] === (int) $workspaceBooking['branchId'] ? 'selected' : '' ?>><?= e($compactBranchName((string) $branchRow['name'])) ?></option><?php endforeach; ?></select></label>
                             <label class="station-field"><span>Account Holder</span><select name="business_source_id" data-customer-advance-business-source required><option value="">Select Account Holder</option><?php foreach ($businessSourceOptions as $businessSourceRow): ?><option value="<?= e((string) ($businessSourceRow['id'] ?? 0)) ?>" <?= (int) ($businessSourceRow['id'] ?? 0) === (int) ($workspaceBooking['businessSourceId'] ?? 0) ? 'selected' : '' ?>><?= e((string) ($businessSourceRow['name'] ?? 'Account Holder')) ?></option><?php endforeach; ?></select></label>
                             <label class="station-field"><span>Currency</span><select name="receipt_currency" data-customer-advance-currency><?php foreach (['PKR', 'AED', 'USD'] as $currencyOption): ?><option value="<?= e($currencyOption) ?>"><?= e($currencyOption) ?></option><?php endforeach; ?></select></label>
-                            <label class="station-field"><span>Amount</span><input type="number" step="0.01" min="0" name="received_amount" value="0" data-customer-advance-amount></label>
+                            <label class="station-field"><span>Amount</span><input type="number" step="1" min="0" name="received_amount" value="0" data-customer-advance-amount></label>
                             <label class="station-field"><span>Method</span><select name="payment_method" data-customer-advance-method><?php foreach ($paymentMethodOptions as $paymentMethodValue => $paymentMethodLabel): ?><option value="<?= e((string) $paymentMethodValue) ?>" <?= (string) $paymentMethodValue === 'cash' ? 'selected' : '' ?>><?= e((string) $paymentMethodLabel) ?></option><?php endforeach; ?></select></label>
                             <label class="station-field customer-advance-account-field"><span>Deposit Account</span><select name="treasury_account_id" data-customer-advance-treasury-account><option value="">Select account</option></select></label>
                             <label class="station-field"><span>Date</span><input type="date" name="receipt_date" value="<?= e(date('Y-m-d')) ?>"></label>
@@ -3233,13 +3298,13 @@ Kept here in case manual service save is needed again later.
                         <div class="customer-advance-form-grid customer-advance-form-grid--refund">
                             <label class="station-field"><span>Branch</span><select name="branch_id" data-customer-advance-refund-branch><?php foreach ($branchOptions as $branchRow): ?><option value="<?= e((string) $branchRow['id']) ?>" <?= (int) $branchRow['id'] === (int) $workspaceBooking['branchId'] ? 'selected' : '' ?>><?= e($compactBranchName((string) $branchRow['name'])) ?></option><?php endforeach; ?></select></label>
                             <label class="station-field"><span>Currency</span><select name="receipt_currency" data-customer-advance-refund-currency><?php foreach (['PKR', 'AED', 'USD'] as $currencyOption): ?><option value="<?= e($currencyOption) ?>"><?= e($currencyOption) ?></option><?php endforeach; ?></select></label>
-                            <label class="station-field customer-advance-account-field"><span>Advance</span><select name="advance_refund_receipt_id" data-customer-advance-refund-receipt><option value="">Select customer advance</option></select></label>
-                            <label class="station-field"><span>Amount</span><input type="number" step="0.01" min="0" name="advance_refund_amount" value="0" data-customer-advance-refund-amount></label>
+                            <label class="station-field customer-advance-receipt-field"><span>Available Advance</span><select name="advance_refund_receipt_id" data-customer-advance-refund-receipt><option value="">Select customer advance</option></select></label>
+                            <label class="station-field"><span>Amount</span><input type="number" step="1" min="0" name="advance_refund_amount" value="0" data-customer-advance-refund-amount></label>
                             <label class="station-field"><span>Method</span><select name="advance_refund_method" data-customer-advance-refund-method><?php foreach ($paymentMethodOptions as $paymentMethodValue => $paymentMethodLabel): ?><option value="<?= e((string) $paymentMethodValue) ?>" <?= (string) $paymentMethodValue === 'cash' ? 'selected' : '' ?>><?= e((string) $paymentMethodLabel) ?></option><?php endforeach; ?></select></label>
                             <label class="station-field customer-advance-account-field"><span>Paid From</span><select name="advance_refund_treasury_account_id" data-customer-advance-refund-treasury-account><option value="">Select account</option></select></label>
                             <label class="station-field"><span>Date</span><input type="date" name="advance_refund_date" value="<?= e(date('Y-m-d')) ?>"></label>
                             <label class="station-field"><span>Reference</span><input type="text" name="advance_refund_reference_number" maxlength="100"></label>
-                            <label class="station-field customer-advance-remarks-field"><span>Reason</span><input type="text" name="advance_refund_reason" maxlength="1000" placeholder="Reason"></label>
+                            <label class="station-field"><span>Reason</span><input type="text" name="advance_refund_reason" maxlength="1000" placeholder="Reason"></label>
                             <label class="station-field customer-advance-remarks-field"><span>Remarks</span><input type="text" name="advance_refund_remarks" maxlength="4000"></label>
                         </div>
                         <div class="workspace-feedback workspace-feedback--inline" data-customer-advance-refund-feedback hidden></div>
@@ -3406,10 +3471,27 @@ Kept here in case manual service save is needed again later.
                     </div>
                 </div>
                 <div class="workspace-feedback workspace-feedback--inline" data-prepaid-payment-manager-feedback hidden></div>
-                <small>Paid is the full original payment. Used includes payables covered at payment time or later; Available includes unused credit and any unallocated payment.</small>
-                <div class="dense-table-wrap top-gap financial-finder-table-wrap">
-                    <table class="dense-table prepaid-payment-manager-table">
-                        <thead><tr><th>Date</th><th>Payment</th><th>Supplier</th><th>Branch</th><th>Curr.</th><th>Paid</th><th>Used</th><th>Available</th><th>Source Account</th><th>Status</th><th>Action</th></tr></thead>
+                <p class="prepaid-payment-manager-note" id="prepaid-payment-manager-note">
+                    <strong>Paid</strong> is the original payment. <strong>Used</strong> includes payables covered at payment time or later.
+                    <strong>Available</strong> includes unused credit and any unallocated payment.
+                </p>
+                <div class="dense-table-wrap financial-finder-table-wrap prepaid-payment-manager-table-wrap" tabindex="0" role="region" aria-label="Supplier advance results">
+                    <table class="dense-table prepaid-payment-manager-table" aria-describedby="prepaid-payment-manager-note">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Payment</th>
+                                <th scope="col">Supplier</th>
+                                <th scope="col">Branch</th>
+                                <th scope="col">Curr.</th>
+                                <th scope="col" class="prepaid-payment-manager-amount">Paid</th>
+                                <th scope="col" class="prepaid-payment-manager-amount">Used</th>
+                                <th scope="col" class="prepaid-payment-manager-amount prepaid-payment-manager-available">Available</th>
+                                <th scope="col">Source Account</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
                         <tbody data-prepaid-payment-manager-results>
                             <tr><td colspan="11" class="empty-cell">Open this window to load prepaid supplier payments.</td></tr>
                         </tbody>
@@ -3422,10 +3504,10 @@ Kept here in case manual service save is needed again later.
     <section class="customer-picker-modal customer-picker-modal--child financial-finder-modal financial-finder-modal--prepaid-edit" data-prepaid-payment-edit-modal hidden aria-hidden="true">
         <div class="customer-picker-modal__backdrop" data-prepaid-payment-edit-close></div>
         <div class="customer-picker-modal__dialog global-prepaid-supplier-modal financial-finder-dialog" role="dialog" aria-modal="true" aria-labelledby="prepaid-payment-edit-title">
-            <header class="customer-picker-modal__header financial-finder-header">
+            <header class="customer-picker-modal__header global-prepaid-supplier-modal__header financial-finder-header">
                 <div>
                     <strong id="prepaid-payment-edit-title">Edit Supplier Advance</strong>
-                    <span data-prepaid-payment-edit-subtitle>Correct the saved payment safely.</span>
+                    <span data-prepaid-payment-edit-subtitle>Update the saved payment and record why it changed.</span>
                 </div>
                 <button class="btn btn-sm" type="button" data-prepaid-payment-edit-close>Close</button>
             </header>
@@ -3442,15 +3524,15 @@ Kept here in case manual service save is needed again later.
                                 <?php endif; ?>
                             <?php endforeach; ?>
                         </select></label>
-                        <label class="station-field"><span>Branch</span><input type="text" readonly data-prepaid-payment-edit-branch></label>
+                        <label class="station-field span-2"><span>Branch</span><input type="text" readonly data-prepaid-payment-edit-branch></label>
                         <label class="station-field"><span>Currency</span><select name="advance_currency" data-prepaid-payment-edit-currency required><option value="PKR">PKR</option><option value="AED">AED</option><option value="USD">USD</option></select></label>
                         <label class="station-field"><span>Payment Date</span><input type="date" name="advance_date" required data-prepaid-payment-edit-date></label>
-                        <label class="station-field"><span>Amount Paid</span><input type="number" name="advance_amount" min="0.01" step="0.01" required data-prepaid-payment-edit-amount></label>
+                        <label class="station-field"><span>Amount Paid</span><input type="number" name="advance_amount" min="1" step="1" required data-prepaid-payment-edit-amount></label>
                         <label class="station-field"><span>Payment Method</span><select name="advance_payment_method" required data-prepaid-payment-edit-method><option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option></select></label>
                         <label class="station-field span-2"><span>Source Account</span><select name="advance_treasury_account_id" required data-prepaid-payment-edit-account><option value="">Select source account</option></select></label>
                         <label class="station-field span-2"><span>Reference</span><input type="text" name="advance_reference_number" maxlength="100" data-prepaid-payment-edit-reference></label>
                         <label class="station-field span-3"><span>Remarks</span><input type="text" name="advance_remarks" maxlength="4000" data-prepaid-payment-edit-remarks></label>
-                        <label class="station-field span-3"><span>Reason for Edit</span><input type="text" name="correction_reason" minlength="5" maxlength="1000" placeholder="Example: wrong supplier or amount entered" required data-prepaid-payment-edit-reason></label>
+                        <label class="station-field span-3 prepaid-payment-edit-reason"><span>Reason for Edit <small>Required</small></span><input type="text" name="correction_reason" minlength="5" maxlength="1000" placeholder="Example: Wrong supplier selected" required data-prepaid-payment-edit-reason></label>
                     </div>
                     <div class="workspace-feedback workspace-feedback--inline" data-prepaid-payment-edit-feedback hidden></div>
                     <div class="station-command-buttons top-gap global-prepaid-supplier-actions">
@@ -3575,27 +3657,39 @@ Kept here in case manual service save is needed again later.
         </div>
     </section>
 
-    <section id="dock-panel-suppliers" class="customer-picker-modal" data-supplier-settlement-modal hidden aria-hidden="true">
+    <section id="dock-panel-suppliers" class="customer-picker-modal supplier-details-modal" data-supplier-settlement-modal hidden aria-hidden="true">
         <div class="customer-picker-modal__backdrop" data-supplier-settlement-close></div>
         <div class="customer-picker-modal__dialog postpaid-supplier-settlement-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-settlement-title">
             <header class="customer-picker-modal__header">
                 <div>
-                    <strong id="supplier-settlement-title">Supplier Details</strong>
+                    <strong id="supplier-settlement-title" tabindex="-1">Supplier Details</strong>
                 </div>
                 <button class="btn btn-sm" type="button" data-supplier-settlement-close>Close</button>
             </header>
             <div class="customer-picker-modal__body">
                 <div class="legacy-modal-grid">
                     <article>
-                        <h3>Supplier Summary</h3>
-                        <div class="legacy-highlight-strip">
-                            <div class="legacy-highlight legacy-highlight--red"><span>Original Supplier Cost</span><strong><?= e($formatCurrencyTotals($supplierGrossTotals)) ?></strong></div>
-                            <div class="legacy-highlight legacy-highlight--orange"><span>Advance Used</span><strong><?= e($formatCurrencyTotals($supplierAdvanceAppliedTotals)) ?></strong></div>
-                            <div class="legacy-highlight legacy-highlight--green"><span>Prepaid Available</span><strong><?= e($formatCurrencyTotals($supplierAdvanceBalanceTotals)) ?></strong></div>
-                            <div class="legacy-highlight legacy-highlight--pink"><span>Paid to Supplier</span><strong><?= e($formatCurrencyTotals($supplierPaidTotals)) ?></strong></div>
-                            <div class="legacy-highlight legacy-highlight--red"><span>Supplier Balance</span><strong><?= e($formatCurrencyTotals($supplierOutstandingTotals)) ?></strong></div>
-                        </div>
-                        <table class="legacy-table">
+                        <h3 id="supplier-details-summary-title">Supplier Summary</h3>
+                        <dl class="supplier-details-totals">
+                            <?php foreach ([
+                                ['Original Supplier Cost', $supplierGrossTotals, ''],
+                                ['Advance Used', $supplierAdvanceAppliedTotals, ''],
+                                ['Prepaid Available', $supplierAdvanceBalanceTotals, 'supplier-details-available'],
+                                ['Paid to Supplier', $supplierPaidTotals, ''],
+                                ['Balance Due', $supplierOutstandingTotals, 'supplier-details-due'],
+                            ] as [$supplierMetricLabel, $supplierMetricTotals, $supplierMetricClass]): ?>
+                                <div class="<?= e($supplierMetricClass) ?>">
+                                    <dt><?= e($supplierMetricLabel) ?></dt>
+                                    <dd>
+                                        <?php foreach ($metricRows($supplierMetricTotals) as $supplierMetric): ?>
+                                            <span><?= e($supplierMetric['currency'] . ' ' . $supplierMetric['amount']) ?></span>
+                                        <?php endforeach; ?>
+                                    </dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                        <div class="supplier-details-scroll" tabindex="0" role="region" aria-labelledby="supplier-details-summary-title">
+                        <table class="legacy-table supplier-details-summary-table">
                             <thead><tr><th>Code</th><th>Supplier</th><th>Mode</th><th>Curr.</th><th>Gross</th><th>Prepaid Available</th><th>Paid</th><th>Balance</th></tr></thead>
                             <tbody>
                             <?php foreach (($supplierFoundation['suppliers'] ?? []) as $supplierRow): ?>
@@ -3605,18 +3699,20 @@ Kept here in case manual service save is needed again later.
                                     <td><?= e((string) ($supplierModeOptions[(string) ($supplierRow['mode'] ?? '')] ?? ucwords(str_replace('_', ' ', (string) ($supplierRow['mode'] ?? ''))))) ?></td>
                                     <td><?= e((string) ($supplierRow['currency'] ?? '')) ?></td>
                                     <td><?= e($formatMoney((float) ($supplierRow['grossObligation'] ?? 0))) ?></td>
-                                    <td><?= e($formatMoney((float) ($supplierRow['advanceBalance'] ?? 0))) ?></td>
+                                    <td class="supplier-details-available"><?= e($formatMoney((float) ($supplierRow['advanceBalance'] ?? 0))) ?></td>
                                     <td><?= e($formatMoney((float) ($supplierRow['totalPaid'] ?? 0))) ?></td>
-                                    <td><?= e($formatMoney((float) ($supplierRow['balanceDue'] ?? 0))) ?></td>
+                                    <td class="supplier-details-due"><?= e($formatMoney((float) ($supplierRow['balanceDue'] ?? 0))) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             <?php if (($supplierFoundation['suppliers'] ?? []) === []): ?><tr><td colspan="8" class="empty-cell">No suppliers linked to this invoice yet.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
+                        </div>
                     </article>
                     <article>
-                        <h3>Service Supplier Position</h3>
-                        <table class="legacy-table">
+                        <h3 id="supplier-details-position-title">Service Supplier Position</h3>
+                        <div class="supplier-details-scroll" tabindex="0" role="region" aria-labelledby="supplier-details-position-title">
+                        <table class="legacy-table supplier-details-position-table">
                             <thead><tr><th>Supplier</th><th>Svc Line</th><th>Curr.</th><th>Gross</th><th>Adv. Used</th><th>Paid</th><th>Balance</th><th>Due</th><th>Status</th></tr></thead>
                             <tbody>
                             <?php foreach (($supplierFoundation['obligations'] ?? []) as $obligationRow): ?>
@@ -3627,7 +3723,7 @@ Kept here in case manual service save is needed again later.
                                     <td><?= e($formatMoney((float) ($obligationRow['grossAmount'] ?? 0))) ?></td>
                                     <td><?= e($formatMoney((float) ($obligationRow['advanceAppliedAmount'] ?? 0))) ?></td>
                                     <td><?= e($formatMoney((float) ($obligationRow['paymentAllocatedAmount'] ?? 0))) ?></td>
-                                    <td><?= e($formatMoney((float) ($obligationRow['balanceDueAmount'] ?? 0))) ?></td>
+                                    <td class="supplier-details-due"><?= e($formatMoney((float) ($obligationRow['balanceDueAmount'] ?? 0))) ?></td>
                                     <td><?= e((string) ($obligationRow['dueDate'] ?? '')) ?></td>
                                     <td><?= e((string) ($obligationRow['status'] ?? '')) ?></td>
                                 </tr>
@@ -3635,9 +3731,10 @@ Kept here in case manual service save is needed again later.
                             <?php if (($supplierFoundation['obligations'] ?? []) === []): ?><tr><td colspan="9" class="empty-cell">No supplier obligations recorded yet.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
+                        </div>
                     </article>
-                    <div class="workspace-feedback workspace-feedback--inline supplier-position-read-only-notice" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                        <span>Payments are recorded once against the supplier account. Any excess automatically becomes supplier advance.</span>
+                    <div class="supplier-position-read-only-notice">
+                        <span>Record payments on the supplier account. Excess payments become supplier advance.</span>
                         <a class="btn btn-primary btn-sm" href="<?= e($globalSupplierPaymentUrl) ?>">Pay Supplier</a>
                     </div>
                     <?php if ($showSupplierPaymentOperationalActions): ?>
@@ -3867,8 +3964,9 @@ Kept here in case manual service save is needed again later.
                     </article>
                     <?php endif; ?>
                     <article>
-                        <h3>Supplier Payments</h3>
-                        <table class="legacy-table">
+                        <h3 id="supplier-details-payments-title">Supplier Payments</h3>
+                        <div class="supplier-details-scroll" tabindex="0" role="region" aria-labelledby="supplier-details-payments-title">
+                        <table class="legacy-table supplier-details-payments-table">
                             <thead><tr><th>Payment No.</th><th>Supplier</th><th>Date</th><th>Curr.</th><th>Paid</th><th>Allocated</th><th>Open</th><th>Source</th><th>Status</th><th>Print</th><?php if ($showSupplierPaymentCorrectionActions): ?><th>Correct Supplier</th><?php endif; ?><?php if ($showSupplierPaymentOperationalActions): ?><th>Meta Edit</th><th>Void</th><th>Recreate</th><?php endif; ?></tr></thead>
                             <tbody>
                             <?php foreach (($supplierFoundation['payments'] ?? []) as $paymentRow): ?>
@@ -3888,8 +3986,8 @@ Kept here in case manual service save is needed again later.
                                     <td><?= e($formatMoney((float) ($paymentRow['allocatedAmount'] ?? 0))) ?></td>
                                     <td><?= e($formatMoney((float) ($paymentRow['unallocatedAmount'] ?? 0))) ?></td>
                                     <td><?= e((string) (($paymentRow['treasuryAccountName'] ?? '') !== '' ? $paymentRow['treasuryAccountName'] : ucwords(str_replace('_', ' ', (string) ($paymentRow['paymentMethod'] ?? ''))))) ?></td>
-                                    <td><?= e($formatStatusLabel((string) ($paymentRow['statusRaw'] ?? $paymentRow['status'] ?? ''))) ?></td>
-                                    <td><?php if ($supplierPaymentPrintUrl !== ''): ?><a href="<?= e($supplierPaymentPrintUrl) ?>" target="_blank" rel="noopener">Print</a><?php else: ?>-<?php endif; ?></td>
+                                    <td><span class="payment-history-status <?= $supplierPaymentStatusRaw === 'void' ? 'payment-history-status--void' : ($supplierPaymentStatusRaw === 'fully_allocated' ? 'payment-history-status--complete' : 'payment-history-status--open') ?>"><?= e($formatStatusLabel($supplierPaymentStatusRaw)) ?></span></td>
+                                    <td><?php if ($supplierPaymentPrintUrl !== ''): ?><a class="btn btn-sm" href="<?= e($supplierPaymentPrintUrl) ?>" target="_blank" rel="noopener">Print</a><?php else: ?>-<?php endif; ?></td>
                                     <?php if ($showSupplierPaymentCorrectionActions): ?>
                                     <td>
                                         <?php if ($supplierPaymentStatusRaw !== 'void'): ?>
@@ -3920,6 +4018,7 @@ Kept here in case manual service save is needed again later.
                             <?php if (($supplierFoundation['payments'] ?? []) === []): ?><tr><td colspan="<?= 10 + ($showSupplierPaymentCorrectionActions ? 1 : 0) + ($showSupplierPaymentOperationalActions ? 3 : 0) ?>" class="empty-cell">No supplier payments recorded for this invoice yet.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
+                        </div>
                     </article>
                 </div>
             </div>
@@ -3932,7 +4031,7 @@ Kept here in case manual service save is needed again later.
             <header class="customer-picker-modal__header global-prepaid-supplier-modal__header financial-finder-header">
                 <div>
                     <strong id="global-prepaid-supplier-title">Prepaid Supplier Payment</strong>
-                    <span>Record money placed with a supplier before it is allocated to tickets.</span>
+                    <span>Deposit funds with a supplier for future bookings.</span>
                 </div>
                 <button class="btn btn-sm" type="button" data-global-prepaid-supplier-close>Close</button>
             </header>
@@ -3956,7 +4055,7 @@ Kept here in case manual service save is needed again later.
                                 </select></label>
                                 <label class="station-field span-2"><span>Currency</span><select name="advance_currency" data-global-prepaid-currency><?php foreach (['PKR', 'AED', 'USD'] as $currencyOption): ?><option value="<?= e($currencyOption) ?>"><?= e($currencyOption) ?></option><?php endforeach; ?></select></label>
                                 <label class="station-field span-2"><span>Payment Date</span><input type="date" name="advance_date" value="<?= e(date('Y-m-d')) ?>"></label>
-                                <label class="station-field span-2"><span>Advance Amount</span><input type="number" step="0.01" name="advance_amount" value="0.00" data-global-prepaid-amount></label>
+                                <label class="station-field span-2"><span>Advance Amount</span><input type="number" min="0" step="1" name="advance_amount" value="0" data-global-prepaid-amount></label>
                                 <label class="station-field span-2"><span>Payment Method</span><select name="advance_payment_method" data-global-prepaid-method><option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option></select></label>
                                 <label class="station-field span-2"><span>Source Account</span><select name="advance_treasury_account_id" data-global-prepaid-treasury required><option value="">Select source account</option></select></label>
                                 <label class="station-field span-2"><span>Reference</span><input type="text" name="advance_reference_number" value=""></label>
@@ -3979,7 +4078,6 @@ Kept here in case manual service save is needed again later.
             <header class="customer-picker-modal__header new-customer-modal__header">
                 <div>
                     <strong id="new-customer-title" data-new-customer-title>New Customer</strong>
-                    <span>Create the customer profile first, then continue booking with it.</span>
                 </div>
                 <button class="btn btn-sm" type="button" data-new-customer-close onclick="return window.workspaceCloseStandaloneEditCustomerModal && window.workspaceCloseStandaloneEditCustomerModal(event)">Close</button>
             </header>
@@ -3989,26 +4087,34 @@ Kept here in case manual service save is needed again later.
                     <input type="hidden" name="booking_id" value="0">
                     <input type="hidden" name="traveler_id" value="0" data-new-customer-traveler-id>
                     <input type="hidden" name="traveler_role" value="lead">
-                    <div class="station-form-grid station-form-grid--6 station-form-grid--inline new-customer-grid">
-                        <label class="station-field span-2"><span>Branch</span><select name="traveler_branch_id"><?php foreach ($branchOptions as $branchRow): ?><option value="<?= e((string) $branchRow['id']) ?>" <?= (int) $branchRow['id'] === (int) $workspaceBooking['branchId'] ? 'selected' : '' ?>><?= e((string) $branchRow['name']) ?></option><?php endforeach; ?></select></label>
-                        <label class="station-field span-2"><span>First Name</span><input type="text" name="first_name" value="" data-new-customer-focus></label>
-                        <label class="station-field span-2"><span>Family Name</span><input type="text" name="last_name" value=""></label>
-                        <label class="station-field span-2"><span>Family ID</span><input type="text" name="family_id" value=""></label>
-                        <label class="station-field span-2"><span>Gender</span><select name="gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified" selected>Unspecified</option></select></label>
-                        <label class="station-field span-2"><span>Date of Birth</span><input type="date" name="date_of_birth" value=""></label>
-                        <label class="station-field span-2"><span>Passport No.</span><input type="text" name="passport_number" value=""></label>
-                        <label class="station-field span-2"><span>Passport Expiry</span><input type="date" name="passport_expiry" value=""></label>
-                        <label class="station-field span-3"><span>Phone</span><input type="text" name="mobile" value=""></label>
-                        <label class="station-field span-3"><span>Occupation</span><input type="text" name="occupation" value=""></label>
-                        <label class="station-field span-3"><span>Current Residence</span><input type="text" name="current_residence" value=""></label>
-                        <label class="station-field span-3"><span>Permanent Residence</span><input type="text" name="permanent_residence" value=""></label>
-                        <label class="station-field span-2"><span>Village</span><input type="text" name="village" value=""></label>
-                        <label class="station-field span-2"><span>District</span><input type="text" name="district" value=""></label>
-                        <label class="station-field span-2"><span>Color Tag</span><select name="color_tag"><option value="none" selected>None</option><option value="green">Green</option><option value="blue">Blue</option><option value="orange">Orange</option><option value="red">Red</option><option value="gold">Gold</option><option value="purple">Purple</option></select></label>
-                        <label class="station-field span-3"><span>Nationality</span><input type="text" name="nationality" value=""></label>
-                        <input type="hidden" name="address" value="">
-                        <label class="station-field station-field--top span-6"><span>Description</span><textarea rows="4" name="notes"></textarea></label>
-                    </div>
+                    <input type="hidden" name="address" value="">
+                    <fieldset class="new-customer-section">
+                        <legend>Identity and Passport</legend>
+                        <div class="new-customer-grid">
+                            <label class="station-field"><span>Branch</span><select name="traveler_branch_id"><?php foreach ($branchOptions as $branchRow): ?><option value="<?= e((string) $branchRow['id']) ?>" <?= (int) $branchRow['id'] === (int) $workspaceBooking['branchId'] ? 'selected' : '' ?>><?= e((string) $branchRow['name']) ?></option><?php endforeach; ?></select></label>
+                            <label class="station-field new-customer-required"><span>First Name <small>Required</small></span><input type="text" name="first_name" value="" required data-new-customer-focus></label>
+                            <label class="station-field"><span>Family Name</span><input type="text" name="last_name" value=""></label>
+                            <label class="station-field"><span>Family ID</span><input type="text" name="family_id" value=""></label>
+                            <label class="station-field"><span>Gender</span><select name="gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified" selected>Unspecified</option></select></label>
+                            <label class="station-field"><span>Date of Birth</span><input type="date" name="date_of_birth" value=""></label>
+                            <label class="station-field"><span>Passport No.</span><input type="text" name="passport_number" value=""></label>
+                            <label class="station-field"><span>Passport Expiry</span><input type="date" name="passport_expiry" value=""></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="new-customer-section">
+                        <legend>Contact and Other Details</legend>
+                        <div class="new-customer-grid">
+                            <label class="station-field"><span>Phone</span><input type="text" inputmode="tel" name="mobile" value=""></label>
+                            <label class="station-field"><span>Occupation</span><input type="text" name="occupation" value=""></label>
+                            <label class="station-field"><span>Current Residence</span><input type="text" name="current_residence" value=""></label>
+                            <label class="station-field"><span>Permanent Residence</span><input type="text" name="permanent_residence" value=""></label>
+                            <label class="station-field"><span>Village</span><input type="text" name="village" value=""></label>
+                            <label class="station-field"><span>District</span><input type="text" name="district" value=""></label>
+                            <label class="station-field"><span>Color Tag</span><select name="color_tag"><option value="none" selected>None</option><option value="green">Green</option><option value="blue">Blue</option><option value="orange">Orange</option><option value="red">Red</option><option value="gold">Gold</option><option value="purple">Purple</option></select></label>
+                            <label class="station-field"><span>Nationality</span><input type="text" name="nationality" value=""></label>
+                            <label class="station-field new-customer-description"><span>Description</span><textarea rows="2" name="notes"></textarea></label>
+                        </div>
+                    </fieldset>
                     <div class="station-command-buttons top-gap new-customer-actions">
                         <button class="btn btn-primary btn-sm" type="submit" data-new-customer-submit>Save Customer</button>
                         <button class="btn btn-sm" type="button" data-offline-action="save-customer" hidden>Save Customer Offline</button>
@@ -4025,16 +4131,15 @@ Kept here in case manual service save is needed again later.
             <header class="customer-picker-modal__header customer-finder-modal__header">
                 <div>
                     <strong id="customer-picker-title">Find Customer</strong>
-                    <span>Search customer profiles</span>
                 </div>
                 <button class="btn btn-sm" type="button" data-customer-picker-close onclick="return window.workspaceCloseStandaloneCustomerModal && window.workspaceCloseStandaloneCustomerModal(event)">Close</button>
             </header>
             <div class="customer-picker-modal__body customer-finder-modal__body">
                 <label class="station-field station-field--full customer-finder-modal__search">
                     <span>Search</span>
-                    <input type="text" value="" placeholder="Name / family ID / passport / phone / village / district" data-customer-picker-input oninput="window.workspaceHandleStandaloneCustomerModalInput && window.workspaceHandleStandaloneCustomerModalInput(this)" onkeydown="window.workspaceHandleStandaloneCustomerModalKeydown && window.workspaceHandleStandaloneCustomerModalKeydown(event, this)">
+                    <input type="text" value="" placeholder="Name, family ID, passport, phone, village or district" autocomplete="off" data-customer-picker-input>
                 </label>
-                <div class="dense-table-wrap customer-finder-modal__table">
+                <div class="dense-table-wrap customer-finder-modal__table" tabindex="0" role="region" aria-label="Customer matches">
                     <table class="dense-table customer-picker-table">
                         <thead><tr><th>Name</th><th>Family ID</th><th>Passport</th><th>Phone</th><th>Location</th><th>Color</th><th>Action</th></tr></thead>
                         <tbody data-customer-picker-results></tbody>
@@ -4610,14 +4715,17 @@ Kept here in case manual service save is needed again later.
                         var row = document.createElement('tr');
                         row.tabIndex = 0;
                         row.className = index === activeIndex ? 'is-active' : '';
-                        row.innerHTML =
-                            '<td>' + (customer.full_name || '') + '</td>' +
-                            '<td>' + (customer.family_id || '') + '</td>' +
-                            '<td>' + (customer.passport_number || '') + '</td>' +
-                            '<td>' + (customer.mobile || '') + '</td>' +
-                            '<td>' + (customer.village || customer.district || customer.current_residence || customer.address || '') + '</td>' +
-                            '<td>' + (customer.color_tag ? colorLabel(customer.color_tag) : '') + '</td>' +
-                            '<td><button class="btn btn-sm" type="button">Edit</button></td>';
+                        [
+                            customer.full_name,
+                            customer.family_id,
+                            customer.passport_number,
+                            customer.mobile,
+                            customer.village || customer.district || customer.current_residence || customer.address,
+                            colorLabel(customer.color_tag)
+                        ].forEach(function (value) {
+                            row.insertCell().textContent = value || '';
+                        });
+                        row.insertCell().innerHTML = '<div class="customer-finder-modal__actions"><button class="btn btn-sm customer-finder-modal__select" type="button">Select</button><button class="btn btn-sm" type="button" data-customer-picker-edit>Edit</button></div>';
 
                         row.addEventListener('click', function () {
                             applyCustomer(customer);
@@ -4626,13 +4734,13 @@ Kept here in case manual service save is needed again later.
                             applyCustomer(customer);
                         });
                         row.addEventListener('keydown', function (event) {
-                            if (event.key === 'Enter') {
+                            if (event.key === 'Enter' && event.target === row) {
                                 event.preventDefault();
                                 applyCustomer(customer);
                             }
                         });
 
-                        var editButton = row.querySelector('button');
+                        var editButton = row.querySelector('[data-customer-picker-edit]');
                         if (editButton) {
                             editButton.addEventListener('click', function (event) {
                                 event.preventDefault();
@@ -4663,6 +4771,11 @@ Kept here in case manual service save is needed again later.
                 }
 
                 function openModal() {
+                    if (typeof window.workspaceOpenCustomerFinder === 'function') {
+                        window.workspaceOpenCustomerFinder();
+                        return;
+                    }
+
                     modal.hidden = false;
                     modal.setAttribute('aria-hidden', 'false');
                     filterRows();
@@ -4725,6 +4838,9 @@ Kept here in case manual service save is needed again later.
                 };
 
                 window.workspaceCloseStandaloneEditCustomerModal = function (event) {
+                    if (typeof window.workspaceCloseCustomerProfile === 'function') {
+                        return true;
+                    }
                     if (event && typeof event.preventDefault === 'function') {
                         event.preventDefault();
                     }
@@ -4738,11 +4854,7 @@ Kept here in case manual service save is needed again later.
                     return false;
                 };
 
-                window.workspaceHandleStandaloneCustomerModalInput = function () {
-                    filterRows();
-                };
-
-                window.workspaceHandleStandaloneCustomerModalKeydown = function (event) {
+                var handleSearchKeydown = function (event) {
                     if (!event) {
                         return false;
                     }
@@ -4807,9 +4919,15 @@ Kept here in case manual service save is needed again later.
                     });
                 });
 
-                searchInput.addEventListener('input', filterRows);
+                searchInput.addEventListener('input', function () {
+                    if (typeof window.workspaceOpenCustomerFinder !== 'function') {
+                        filterRows();
+                    }
+                });
                 searchInput.addEventListener('keydown', function (event) {
-                    window.workspaceHandleStandaloneCustomerModalKeydown(event);
+                    if (typeof window.workspaceOpenCustomerFinder !== 'function') {
+                        handleSearchKeydown(event);
+                    }
                 });
             };
 
@@ -4845,11 +4963,11 @@ Kept here in case manual service save is needed again later.
                     return true;
                 }
 
-                if (field.closest('[hidden]') || field.closest('[aria-hidden="true"]')) {
+                if (field.closest('[hidden], [aria-hidden="true"], dialog:not([open])')) {
                     return true;
                 }
 
-                if (tag === 'textarea' && !options.allowTextarea) {
+                if (tag === 'textarea' && !options.allowTextarea && !field.matches('[data-invoice-remarks]')) {
                     return true;
                 }
 
@@ -4938,8 +5056,8 @@ Kept here in case manual service save is needed again later.
             };
 
             var workflowTargets = [
-                ['[data-customer-autocomplete-input]', '.legacy-invoice-header__remarks input[name="remarks"]', { allowTextarea: true }],
-                ['.legacy-invoice-header__remarks input[name="remarks"]', 'select[name="service_type"]'],
+                ['[data-customer-autocomplete-input]', '[data-invoice-remarks]'],
+                ['[data-invoice-remarks]', 'select[name="service_type"]'],
                 ['select[name="service_type"]', 'input[name="ticket_number"]'],
                 ['input[name="ticket_number"]', 'input[name="ticket_pnr"]'],
                 ['input[name="ticket_pnr"]', '#legacy-service-form [name="supplier_name"]'],
@@ -5002,7 +5120,7 @@ Kept here in case manual service save is needed again later.
             };
 
             station.addEventListener('workspace:customer-selected', function () {
-                scrollAndFocus(findField('.legacy-invoice-header__remarks input[name="remarks"]', { allowTextarea: true }));
+                scrollAndFocus(findField('[data-invoice-remarks]'));
             });
 
             station.addEventListener('focusin', function (event) {
@@ -5038,6 +5156,10 @@ Kept here in case manual service save is needed again later.
                     return;
                 }
 
+                if (target.closest('[data-workspace-remarks-dialog]') || (event.shiftKey && target.matches('[data-invoice-remarks]'))) {
+                    return;
+                }
+
                 // Do not let the global Enter-as-Tab workflow steal Enter from supplier modals.
                 if (
                     typeof target.closest === 'function' &&
@@ -5056,14 +5178,15 @@ Kept here in case manual service save is needed again later.
                     target.matches('[data-customer-autocomplete-input]') ||
                     target.matches('[data-customer-picker-input]') ||
                     target.matches('[data-customer-dues-search]') ||
-                    target.matches('[data-supplier-history-search]')
+                    target.matches('[data-supplier-history-search]') ||
+                    target.matches('[data-prepaid-payment-manager-search]')
                 ) {
                     if (target.matches('[data-customer-autocomplete-input]')) {
                         var panel = station.querySelector('[data-customer-autocomplete-panel]');
                         if (panel && panel.hidden) {
                             event.preventDefault();
                             event.stopPropagation();
-                            scrollAndFocus(findField('.legacy-invoice-header__remarks input[name="remarks"]', { allowTextarea: true }));
+                            scrollAndFocus(findField('[data-invoice-remarks]'));
                         }
                     }
                     return;
@@ -5543,7 +5666,6 @@ Kept here in case manual service save is needed again later.
 
             attachFallback('[data-workspace-action="customer-dues-finder"]', function () {
                 if (typeof window.workspaceOpenCustomerDuesModal === 'function') {
-                    window.workspaceOpenCustomerDuesModal();
                     return;
                 }
 
@@ -5592,9 +5714,6 @@ Kept here in case manual service save is needed again later.
             }
 
             var customerDuesModal = station.querySelector('[data-customer-dues-modal]');
-            var customerDuesSearch = station.querySelector('[data-customer-dues-search]');
-            var customerDuesCurrency = station.querySelector('[data-customer-dues-currency-filter]');
-            var customerDuesBody = station.querySelector('[data-customer-dues-customers-body]');
             var customerDuesInvoicesModal = station.querySelector('[data-customer-dues-invoices-modal]');
             var customerAdvanceModal = station.querySelector('[data-customer-advance-modal]');
             var customerAdvanceAmount = station.querySelector('[data-customer-advance-amount]');
@@ -5625,7 +5744,6 @@ Kept here in case manual service save is needed again later.
             station.querySelectorAll('[data-customer-dues-close]').forEach(function (button) {
                 attachOnce(button, 'fallbackCustomerDuesClose', 'click', function () {
                     if (typeof window.workspaceCloseCustomerDuesModal === 'function') {
-                        window.workspaceCloseCustomerDuesModal();
                         return;
                     }
 
@@ -5643,7 +5761,6 @@ Kept here in case manual service save is needed again later.
             station.querySelectorAll('[data-customer-dues-invoices-close]').forEach(function (button) {
                 attachOnce(button, 'fallbackCustomerDuesInvoicesClose', 'click', function () {
                     if (typeof window.workspaceCloseCustomerDuesInvoicesModal === 'function') {
-                        window.workspaceCloseCustomerDuesInvoicesModal();
                         return;
                     }
 
@@ -5709,75 +5826,6 @@ Kept here in case manual service save is needed again later.
                     }
                 });
             });
-
-            if (customerDuesSearch instanceof HTMLInputElement) {
-                var runCustomerSearch = debounce(function (travelerId) {
-                    if (typeof window.workspaceLoadCustomerDuesFinder === 'function') {
-                        window.workspaceLoadCustomerDuesFinder({
-                            query: customerDuesSearch.value || '',
-                            travelerId: travelerId || 0,
-                            currency: customerDuesCurrency instanceof HTMLSelectElement ? customerDuesCurrency.value : '',
-                        });
-                    }
-                }, 220);
-
-                attachOnce(customerDuesSearch, 'fallbackCustomerDuesInput', 'input', function () {
-                    runCustomerSearch(0);
-                });
-                attachOnce(customerDuesSearch, 'fallbackCustomerDuesEnter', 'keydown', function (event) {
-                    if (event.key !== 'Enter' && event.code !== 'NumpadEnter') {
-                        return;
-                    }
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (typeof window.workspaceLoadCustomerDuesFinder === 'function') {
-                        window.workspaceLoadCustomerDuesFinder({
-                            query: customerDuesSearch.value || '',
-                            travelerId: 0,
-                            currency: customerDuesCurrency instanceof HTMLSelectElement ? customerDuesCurrency.value : '',
-                        });
-                    }
-                }, true);
-            }
-
-            if (customerDuesCurrency instanceof HTMLSelectElement) {
-                attachOnce(customerDuesCurrency, 'fallbackCustomerDuesCurrency', 'change', function () {
-                    if (typeof window.workspaceLoadCustomerDuesFinder === 'function') {
-                        window.workspaceLoadCustomerDuesFinder({
-                            query: customerDuesSearch instanceof HTMLInputElement ? customerDuesSearch.value || '' : '',
-                            travelerId: 0,
-                            currency: customerDuesCurrency.value || '',
-                        });
-                    }
-                });
-            }
-
-            if (customerDuesBody instanceof HTMLElement) {
-                attachOnce(customerDuesBody, 'fallbackCustomerDuesSelect', 'click', function (event) {
-                    var button = event.target instanceof HTMLElement ? event.target.closest('[data-customer-dues-select]') : null;
-                    if (!(button instanceof HTMLButtonElement)) {
-                        return;
-                    }
-
-                    event.preventDefault();
-                    var travelerId = parseInt(String(button.dataset.customerDuesSelect || '0'), 10) || 0;
-                    if (travelerId <= 0 || typeof window.workspaceLoadCustomerDuesFinder !== 'function') {
-                        return;
-                    }
-
-                    if (typeof window.workspaceOpenCustomerDuesInvoicesModal === 'function') {
-                        window.workspaceOpenCustomerDuesInvoicesModal();
-                    } else if (customerDuesInvoicesModal instanceof HTMLElement) {
-                        customerDuesInvoicesModal.hidden = false;
-                        customerDuesInvoicesModal.setAttribute('aria-hidden', 'false');
-                    }
-                    window.workspaceLoadCustomerDuesFinder({
-                        query: customerDuesSearch instanceof HTMLInputElement ? customerDuesSearch.value || '' : '',
-                        travelerId: travelerId,
-                        currency: customerDuesCurrency instanceof HTMLSelectElement ? customerDuesCurrency.value : '',
-                    });
-                });
-            }
 
             if (supplierHistorySearch instanceof HTMLInputElement) {
                 var runSupplierSearch = debounce(function () {

@@ -132,8 +132,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
     const workspaceOpenedExistingBookingAtLoad = station.dataset.workspaceOpenedExistingBooking === '1';
-    const supplierPositionReturnsToSupplierPayment = new URLSearchParams(window.location.search)
-        .get('return_to_supplier_payment') === '1';
 
     const pendingFreshCustomerKey = 'travel_ops_pending_fresh_customer';
     const pendingFreshWorkspaceActionKey = 'travel_ops_pending_fresh_workspace_action';
@@ -183,8 +181,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const customerAutocompleteResults = station.querySelector('[data-customer-autocomplete-results]');
     const customerAutocompleteAnchor = station.querySelector('[data-customer-inline-search]');
     const paymentHistoryModal = station.querySelector('[data-payment-history-modal]');
+    let paymentHistoryTrigger = null;
     const paymentHistoryCloseButtons = Array.from(station.querySelectorAll('[data-payment-history-close]'));
-    const paymentHistorySummary = station.querySelector('[data-payment-history-summary]');
+    const paymentHistoryTotal = station.querySelector('[data-payment-history-total]');
+    const paymentHistoryOutstanding = station.querySelector('[data-payment-history-outstanding]');
     const paymentHistoryReceiptsBody = station.querySelector('[data-payment-history-receipts-body]');
     const paymentHistoryAllocationsBody = station.querySelector('[data-payment-history-allocations-body]');
     const paymentReceiptManagerModal = station.querySelector('[data-payment-receipt-manager-modal]');
@@ -212,6 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const customerDuesInvoicesCloseButtons = Array.from(station.querySelectorAll('[data-customer-dues-invoices-close]'));
     const customerDuesInvoicesBody = station.querySelector('[data-customer-dues-invoices-body]');
     const customerDuesSelectedSummary = station.querySelector('[data-customer-dues-selected-summary]');
+    let customerDuesInvoiceTriggerId = 0;
     const customerAdvanceOpenButton = station.querySelector('[data-customer-advance-open]');
     const customerAdvanceModal = station.querySelector('[data-customer-advance-modal]');
     const customerAdvanceAvailableUrl = customerAdvanceModal?.dataset.customerAdvanceAvailableUrl || '';
@@ -399,6 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const servicePenaltyRefundCloseButtons = Array.from(station.querySelectorAll('[data-service-penalty-refund-close]'));
     const servicePenaltyRefundOpenButtons = Array.from(station.querySelectorAll('[data-workspace-action="service-penalty-refund"]'));
     const supplierSettlementModal = station.querySelector('[data-supplier-settlement-modal]');
+    let supplierSettlementTrigger = null;
     const supplierSettlementCloseButtons = Array.from(station.querySelectorAll('[data-supplier-settlement-close]'));
     const simplePostpaidForm = station.querySelector('[data-simple-postpaid-form]');
     const simplePostpaidSelectors = Array.from(station.querySelectorAll('[data-simple-postpaid-select]'));
@@ -1431,6 +1433,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '[data-workspace-action="customer-dues-finder"]',
         '[data-workspace-action="supplier-history-finder"]',
         '[data-workspace-action="add-service"]',
+        '[data-workspace-action="detail-remarks"]',
         '[data-global-prepaid-supplier-open]',
     ];
 
@@ -1863,6 +1866,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         section.hidden = false;
+        const sectionToggle = actionButtons.find((button) => button.getAttribute('aria-controls') === sectionId);
+        sectionToggle?.setAttribute('aria-expanded', 'true');
         if (sectionId === 'dock-panel-reminders') {
             reminderToggleButtons.forEach((button) => {
                 if (button instanceof HTMLButtonElement) {
@@ -1894,15 +1899,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return revealWorkspaceSection(sectionId, { message, focusSelector });
         }
 
+        const sectionToggle = actionButtons.find((button) => button.getAttribute('aria-controls') === sectionId);
         const activeElement = document.activeElement;
         if (activeElement instanceof HTMLElement && section.contains(activeElement)) {
-            const fallbackButton = reminderToggleButtons[0];
+            const fallbackButton = sectionToggle ?? reminderToggleButtons[0];
             if (fallbackButton instanceof HTMLButtonElement) {
                 fallbackButton.focus({ preventScroll: true });
             }
         }
 
         section.hidden = true;
+        sectionToggle?.setAttribute('aria-expanded', 'false');
         if (sectionId === 'dock-panel-reminders') {
             reminderToggleButtons.forEach((button) => {
                 if (button instanceof HTMLButtonElement) {
@@ -2067,6 +2074,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     toggleWorkspaceSection('workspace-recent-bookings', {
                         message: 'Recent invoices opened.',
                         hideMessage: 'Recent invoices hidden.',
+                        focusSelector: '#workspace-recent-invoices-title',
                     });
                     break;
                 case 'add-service':
@@ -2125,9 +2133,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     break;
                 case 'print':
-                    activateDock('print', {
-                        message: 'Print options opened. Choose the document you want to print.',
-                        focusSelector: '[data-print-focus="preset"]',
+                    syncWorkspacePrintLinks(currentBookingId());
+                    toggleWorkspaceSection('dock-panel-print', {
+                        focusSelector: '#workspace-print-title',
                     });
                     break;
                 case 'invoice-status':
@@ -2135,14 +2143,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     showFeedback('Invoice status is ready. Closed is allowed only after customer and supplier balances are clear.');
                     break;
                 case 'detail-remarks':
-                    focusTarget('input[name="remarks"]');
-                    showFeedback('Invoice remarks are ready for detailed operational notes.');
+                    openInvoiceRemarks();
                     break;
                 case 'payment-history':
-                    openPaymentHistoryModal();
+                    openPaymentHistoryModal(button);
                     break;
                 case 'supplier-settlement':
-                    openSupplierSettlementModal();
+                    openSupplierSettlementModal(button);
                     break;
                 default:
                     break;
@@ -2162,6 +2169,70 @@ document.addEventListener('DOMContentLoaded', () => {
                 hideMessage: 'Section hidden.',
             });
         });
+    });
+
+    const invoiceRemarksField = invoiceForm?.querySelector('[data-invoice-remarks]');
+    const invoiceRemarksDialog = station.querySelector('[data-workspace-remarks-dialog]');
+    const invoiceRemarksEditor = invoiceRemarksDialog?.querySelector('textarea');
+
+    function openInvoiceRemarks() {
+        if (!invoiceRemarksField || invoiceRemarksField.disabled || !invoiceRemarksEditor || invoiceRemarksDialog.open) {
+            return;
+        }
+
+        invoiceRemarksEditor.value = invoiceRemarksField.value;
+        invoiceRemarksDialog.showModal();
+    }
+
+    invoiceRemarksDialog?.querySelectorAll('[data-workspace-remarks-close]').forEach((button) => {
+        button.addEventListener('click', () => invoiceRemarksDialog.close());
+    });
+
+    invoiceRemarksDialog?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+        }
+    });
+
+    invoiceRemarksDialog?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!invoiceRemarksField || !invoiceRemarksEditor || invoiceRemarksField.disabled) {
+            invoiceRemarksDialog.close();
+            return;
+        }
+
+        if (invoiceRemarksField.value !== invoiceRemarksEditor.value) {
+            invoiceRemarksField.value = invoiceRemarksEditor.value;
+            invoiceRemarksField.dispatchEvent(new Event('input', { bubbles: true }));
+            invoiceRemarksField.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        invoiceRemarksDialog.close();
+    });
+
+    const printOptions = station.querySelector('[data-workspace-print-options]');
+    const printDraftNotice = station.querySelector('[data-workspace-print-draft]');
+    const printLinks = printOptions?.querySelectorAll('[data-workspace-print-doc]');
+
+    function syncWorkspacePrintLinks(bookingId) {
+        const saved = bookingId > 0;
+        if (printOptions) printOptions.hidden = !saved;
+        if (printDraftNotice) printDraftNotice.hidden = saved;
+        printLinks?.forEach((link) => {
+            if (!saved) {
+                link.removeAttribute('href');
+                return;
+            }
+
+            const params = new URLSearchParams({ booking_id: String(bookingId), doc: link.dataset.workspacePrintDoc });
+            if (link.hasAttribute('data-workspace-auto-print')) {
+                params.set('auto_print', '1');
+            }
+            link.href = buildWorkspacePathUrl(`workspace/output?${params.toString()}`);
+        });
+    }
+
+    station.addEventListener('workspace:booking-synced', (event) => {
+        syncWorkspacePrintLinks(event.detail.booking_id);
     });
 
     if (quickSearch) {
@@ -7764,9 +7835,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const renderPaymentHistoryModal = () => {
-        if (paymentHistorySummary instanceof HTMLElement) {
+        if (paymentHistoryTotal && paymentHistoryOutstanding) {
             const invoiceSnapshot = currentInvoiceSnapshot();
-            paymentHistorySummary.innerHTML = `Current Invoice Total:<strong>${escapeHtml(formatCurrencyAmount(invoiceSnapshot.invoiceCurrency || 'PKR', invoiceSnapshot.invoiceAmount || 0))}</strong><span style="margin-left:12px;">Outstanding:<strong>${escapeHtml(formatCurrencyAmount(invoiceSnapshot.invoiceCurrency || 'PKR', invoiceSnapshot.invoiceBalance || 0))}</strong></span>`;
+            paymentHistoryTotal.textContent = formatCurrencyAmount(invoiceSnapshot.invoiceCurrency, invoiceSnapshot.invoiceAmount || 0);
+            paymentHistoryOutstanding.textContent = formatCurrencyAmount(invoiceSnapshot.invoiceCurrency, invoiceSnapshot.invoiceBalance || 0);
         }
 
         if (paymentHistoryReceiptsBody instanceof HTMLElement) {
@@ -7887,7 +7959,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${escapeHtml(formatMoney(toNumber(receipt?.allocatedAmount || 0)))}</td>
                         <td>${escapeHtml(String(receipt?.paymentMethod || ''))}</td>
                         <td><span class="payment-history-status ${statusClass}">${escapeHtml(statusLabel)}</span></td>
-                        <td>${printUrl !== '' ? `<a href="${escapeHtml(printUrl)}" target="_blank" rel="noopener">Print</a>` : '-'}</td>
+                        <td>${printUrl !== '' ? `<a class="btn btn-sm payment-history-print" href="${escapeHtml(printUrl)}" target="_blank" rel="noopener">Print</a>` : '-'}</td>
                         <td><div class="payment-history-actions">${manageActionHtml}${recreateUrl !== '' ? `<a class="btn btn-sm payment-history-recreate-button" href="${escapeHtml(recreateUrl)}">Recreate</a>` : ''}</div></td>
                     </tr>`;
                 }).join('');
@@ -11882,8 +11954,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let duesSearchTimer = 0;
     if (customerDuesSearchInput) {
-        let duesSearchTimer = 0;
+        const runCustomerDuesSearch = () => {
+            window.clearTimeout(duesSearchTimer);
+            void loadCustomerDuesFinder({
+                query: customerDuesSearchInput.value,
+                travelerId: 0,
+                currency: customerDuesCurrencyFilter?.value || '',
+            });
+        };
         customerDuesSearchInput.addEventListener('input', () => {
             const nextQuery = String(customerDuesSearchInput.value || '');
             if (normalizeCustomerDuesQuery(nextQuery) !== normalizeCustomerDuesQuery(customerDuesFinderState.query)) {
@@ -11892,18 +11972,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 setCustomerDuesFeedback('Search a customer with outstanding dues, then choose View Dues.');
             }
             window.clearTimeout(duesSearchTimer);
-            duesSearchTimer = window.setTimeout(() => {
-                void loadCustomerDuesFinder({
-                    query: nextQuery,
-                    travelerId: 0,
-                    currency: customerDuesCurrencyFilter?.value || '',
-                });
-            }, 220);
+            duesSearchTimer = window.setTimeout(runCustomerDuesSearch, 220);
+        });
+        customerDuesSearchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                runCustomerDuesSearch();
+            }
         });
     }
 
     if (customerDuesCurrencyFilter) {
         customerDuesCurrencyFilter.addEventListener('change', () => {
+            window.clearTimeout(duesSearchTimer);
             void loadCustomerDuesFinder({
                 query: customerDuesSearchInput?.value || customerDuesFinderState.query,
                 travelerId: customerDuesFinderState.selectedTravelerId,
@@ -11924,7 +12005,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            openCustomerDuesInvoicesModal();
+            window.clearTimeout(duesSearchTimer);
+            openCustomerDuesInvoicesModal(travelerId);
             void loadCustomerDuesFinder({
                 query: customerDuesSearchInput?.value || customerDuesFinderState.query,
                 travelerId,
@@ -11932,6 +12014,14 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    customerDuesInvoicesModal?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeCustomerDuesInvoicesModal();
+        }
+    });
 
     supplierHistoryCloseButtons.forEach((button) => {
         button.addEventListener('click', () => closeSupplierHistoryModal());
@@ -13637,9 +13727,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const headerTitleInput = invoiceForm?.elements?.namedItem('party_label') instanceof HTMLInputElement
         ? invoiceForm.elements.namedItem('party_label')
         : null;
-    const headerRemarksInput = invoiceForm?.elements?.namedItem('remarks') instanceof HTMLInputElement
-        ? invoiceForm.elements.namedItem('remarks')
-        : null;
     const overwriteSelectFields = [
         ...serviceScaffoldFields,
         serviceFields.remarks,
@@ -13647,7 +13734,7 @@ document.addEventListener('DOMContentLoaded', () => {
         paymentDueDateInput,
         receivedNowInput,
         headerTitleInput,
-        headerRemarksInput,
+        invoiceRemarksField,
     ].filter((field) => field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement);
 
     if (ticketRouteDisplay instanceof HTMLInputElement) {
@@ -20343,7 +20430,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             applyCustomerToForms(customer);
             window.setTimeout(() => {
-                focusTarget('.legacy-invoice-header__remarks input[name="remarks"]');
+                focusTarget('[data-invoice-remarks]');
             }, 120);
         } catch (error) {
             window.sessionStorage.removeItem(pendingFreshCustomerKey);
@@ -20497,15 +20584,19 @@ document.addEventListener('DOMContentLoaded', () => {
             row.tabIndex = 0;
             row.dataset.customerPickerRow = 'true';
             row.classList.toggle('is-active', index === customerPickerSelectionIndex);
-            const customerEditDisabled = browserIsOffline() ? ' disabled title="Reconnect to edit this customer."' : '';
+            const offline = browserIsOffline();
+            const customerEditDisabled = offline ? ' disabled title="Reconnect to edit this customer."' : '';
             row.innerHTML = `
-                <td>${customer.full_name || ''} ${renderSnapshotBadge(customer)}</td>
-                <td>${customer.family_id || ''}</td>
-                <td>${customer.passport_number || ''}</td>
-                <td>${customer.mobile || ''}</td>
-                <td>${customer.village || customer.district || customer.current_residence || customer.address || ''}</td>
-                <td>${customer.color_tag ? String(customer.color_tag).replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()) : ''}</td>
-                <td><button class="btn btn-sm" type="button" data-customer-edit="${customer.id || ''}"${customerEditDisabled}>Edit</button></td>
+                <td>${escapeHtml(customer.full_name || '')} ${renderSnapshotBadge(customer)}</td>
+                <td>${escapeHtml(customer.family_id || '')}</td>
+                <td>${escapeHtml(customer.passport_number || '')}</td>
+                <td>${escapeHtml(customer.mobile || '')}</td>
+                <td>${escapeHtml(customer.village || customer.district || customer.current_residence || customer.address || '')}</td>
+                <td>${escapeHtml(customer.color_tag ? String(customer.color_tag).replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()) : '')}</td>
+                <td><div class="customer-finder-modal__actions">
+                    <button class="btn btn-sm customer-finder-modal__select" type="button"${offline ? ' disabled' : ''}>Select</button>
+                    <button class="btn btn-sm" type="button" data-customer-edit="${escapeHtml(customer.id || '')}"${customerEditDisabled}>Edit</button>
+                </div></td>
             `;
             row.addEventListener('click', () => {
                 if (browserIsOffline()) {
@@ -20520,6 +20611,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 startFreshWorkspaceForCustomer(customer);
+            });
+            row.addEventListener('keydown', (event) => {
+                if (event.target === row && event.key === 'Enter') {
+                    event.preventDefault();
+                    row.click();
+                }
             });
             customerPickerResults.appendChild(row);
 
@@ -20557,14 +20654,19 @@ document.addEventListener('DOMContentLoaded', () => {
         filterCustomers();
     };
 
-    function openCustomerPicker(sourceField = null) {
+    function openCustomerPicker(sourceField = null, useHeaderQuery = true) {
         if (!customerPicker) {
             return;
         }
 
         customerPicker.hidden = false;
         customerPicker.setAttribute('aria-hidden', 'false');
-        syncCustomerPickerQueryFromHeader(sourceField);
+        if (useHeaderQuery) {
+            syncCustomerPickerQueryFromHeader(sourceField);
+        } else if (customerPickerInput) {
+            customerPickerInput.value = '';
+            filterCustomers();
+        }
         window.setTimeout(() => {
             focusTarget('[data-customer-picker-input]');
             if (customerPickerInput) {
@@ -20573,6 +20675,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, 60);
     }
+    window.workspaceOpenCustomerFinder = () => openCustomerPicker(null, false);
 
     function closeCustomerPicker() {
         if (!customerPicker) {
@@ -20642,6 +20745,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const returnToCustomerAdvance = newCustomerModal.dataset.returnTo === 'customer-advance'
             || customerAdvanceNewCustomerMode;
+        const returnToFinder = !newCustomerModal.hidden && customerPicker && !customerPicker.hidden;
         newCustomerModal.hidden = true;
         newCustomerModal.setAttribute('aria-hidden', 'true');
         resetNewCustomerForm();
@@ -20651,8 +20755,11 @@ document.addEventListener('DOMContentLoaded', () => {
             customerAdvanceModal.hidden = false;
             customerAdvanceModal.setAttribute('aria-hidden', 'false');
             window.setTimeout(() => customerAdvanceSearchInput?.focus(), 40);
+        } else if (returnToFinder) {
+            customerPickerInput?.focus();
         }
     }
+    window.workspaceCloseCustomerProfile = closeNewCustomerModal;
 
     const consumeRequestedCustomerEdit = () => {
         if (requestedCustomerEditId <= 0) {
@@ -21176,24 +21283,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 80);
     };
 
-    function openPaymentHistoryModal() {
+    function openPaymentHistoryModal(trigger) {
         if (!paymentHistoryModal) {
             return;
         }
 
+        paymentHistoryTrigger = trigger;
         renderPaymentHistoryModal();
         paymentHistoryModal.hidden = false;
         paymentHistoryModal.setAttribute('aria-hidden', 'false');
-        showFeedback('Invoice payment history opened. Customer ledger remains separate.');
+        focusTarget('#payment-history-title');
     }
 
     function closePaymentHistoryModal() {
-        if (!paymentHistoryModal) {
+        if (!paymentHistoryModal || paymentHistoryModal.hidden) {
             return;
         }
 
         paymentHistoryModal.hidden = true;
         paymentHistoryModal.setAttribute('aria-hidden', 'true');
+        paymentHistoryTrigger?.focus();
+        paymentHistoryTrigger = null;
     }
 
     let paymentReceiptManagerTrigger = null;
@@ -21251,7 +21361,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (paymentReceiptManagerCorrectionForm instanceof HTMLFormElement) {
             setPaymentReceiptManagerFormValue(paymentReceiptManagerCorrectionForm, 'customer_receipt_id', receiptId);
             setPaymentReceiptManagerFormValue(paymentReceiptManagerCorrectionForm, 'expected_received_amount', data.receiptReceived || 0);
-            setPaymentReceiptManagerFormValue(paymentReceiptManagerCorrectionForm, 'corrected_received_amount', data.receiptReceived || 0);
+            setPaymentReceiptManagerFormValue(paymentReceiptManagerCorrectionForm, 'correction_reason', '');
+            const correctedAmount = paymentReceiptManagerCorrectionForm.elements.namedItem('corrected_received_amount');
+            if (correctedAmount instanceof HTMLInputElement) {
+                const savedAmount = toNumber(data.receiptReceived || 0);
+                // Keep the exact value available for older receipts stored with fractional amounts.
+                const unit = Number.isInteger(savedAmount) ? '1' : '0.01';
+                correctedAmount.min = unit;
+                correctedAmount.step = unit;
+                correctedAmount.value = String(savedAmount);
+            }
             const recordedAmount = paymentReceiptManagerCorrectionForm.querySelector('[data-payment-receipt-recorded-amount]');
             if (recordedAmount && 'value' in recordedAmount) {
                 recordedAmount.value = `${data.receiptReceived || 0} ${data.receiptCurrency || ''}`.trim();
@@ -21311,10 +21430,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         paymentReceiptManagerModal.hidden = false;
         paymentReceiptManagerModal.setAttribute('aria-hidden', 'false');
-        const firstVisibleField = paymentReceiptManagerModal.querySelector('section:not([hidden]) input:not([type="hidden"]):not([readonly]), section:not([hidden]) button[type="submit"]');
-        if (firstVisibleField instanceof HTMLElement) {
-            window.setTimeout(() => firstVisibleField.focus(), 0);
-        }
+        focusTarget('#payment-receipt-manager-title');
     };
 
     const closePaymentReceiptManager = () => {
@@ -21821,9 +21937,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${escapeHtml(String(row?.supplier_name || ''))}${String(row?.supplier_code || '').trim() !== '' ? `<small>${escapeHtml(String(row.supplier_code))}</small>` : ''}</td>
                 <td>${escapeHtml(String(row?.branch_name || ''))}</td>
                 <td>${escapeHtml(String(row?.currency || ''))}</td>
-                <td>${escapeHtml(formatMoney(paid))}</td>
-                <td>${escapeHtml(formatMoney(used))}</td>
-                <td>${escapeHtml(formatMoney(available))}</td>
+                <td class="prepaid-payment-manager-amount">${escapeHtml(formatMoney(paid))}</td>
+                <td class="prepaid-payment-manager-amount">${escapeHtml(formatMoney(used))}</td>
+                <td class="prepaid-payment-manager-amount prepaid-payment-manager-available">${escapeHtml(formatMoney(available))}</td>
                 <td>${escapeHtml(String(row?.treasury_account_name || 'N/A'))}</td>
                 <td><span class="status-pill ${statusClass}">${escapeHtml(prepaidPaymentStatusLabel(status))}</span></td>
                 <td>${action}</td>
@@ -22017,7 +22133,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (prepaidPaymentEditBranch instanceof HTMLInputElement) prepaidPaymentEditBranch.value = String(row.branch_name || '');
         if (prepaidPaymentEditCurrency instanceof HTMLInputElement || prepaidPaymentEditCurrency instanceof HTMLSelectElement) prepaidPaymentEditCurrency.value = String(row.currency || '');
         if (prepaidPaymentEditDate instanceof HTMLInputElement) prepaidPaymentEditDate.value = String(row.payment_date || '');
-        if (prepaidPaymentEditAmount instanceof HTMLInputElement) prepaidPaymentEditAmount.value = String(toNumber(row.deposit_amount || 0));
+        if (prepaidPaymentEditAmount instanceof HTMLInputElement) {
+            const savedAmount = toNumber(row.deposit_amount || 0);
+            // Preserve the saved precision when correcting an older payment with a fractional amount.
+            const unit = Number.isInteger(savedAmount) ? '1' : '0.01';
+            prepaidPaymentEditAmount.min = unit;
+            prepaidPaymentEditAmount.step = unit;
+            prepaidPaymentEditAmount.value = String(savedAmount);
+        }
         if (prepaidPaymentEditMethod instanceof HTMLSelectElement) prepaidPaymentEditMethod.value = String(row.payment_method || 'cash');
         if (prepaidPaymentEditReference instanceof HTMLInputElement) prepaidPaymentEditReference.value = String(row.reference_no || '');
         if (prepaidPaymentEditRemarks instanceof HTMLInputElement) prepaidPaymentEditRemarks.value = String(row.remarks || '');
@@ -22025,7 +22148,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (prepaidPaymentEditSubtitle instanceof HTMLElement) {
             prepaidPaymentEditSubtitle.textContent = String(row.edit_note || '').trim() !== ''
                 ? String(row.edit_note)
-                : 'Correct supplier and payment details without posting duplicate money.';
+                : 'Update the saved payment and record why it changed.';
         }
         if (prepaidPaymentEditAccount instanceof HTMLSelectElement) {
             prepaidPaymentEditAccount.dataset.branchId = String(row.branch_id || '');
@@ -22220,7 +22343,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${escapeHtml(String(customer?.mobile || ''))}</td>
                         <td>${escapeHtml(String(customer?.branch_name || ''))}</td>
                         <td>${escapeHtml(formatCurrencyTotalsInline(customer?.open_balance_totals || {}))}</td>
-                        <td><button class="btn btn-sm" type="button" data-customer-dues-select="${Number.parseInt(String(customer?.id || 0), 10) || 0}">View Dues</button></td>
+                        <td><button class="btn btn-primary btn-sm" type="button" data-customer-dues-select="${Number.parseInt(String(customer?.id || 0), 10) || 0}">View Dues</button></td>
                     </tr>`;
                 }).join('');
             }
@@ -22243,7 +22366,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${escapeHtml(formatMoney(toNumber(invoice?.outstanding_amount || 0)))}</td>
                     <td>${escapeHtml(String(invoice?.due_date || ''))}</td>
                     <td>${escapeHtml(String(invoice?.status || 'Open'))}</td>
-                    <td><a class="btn btn-sm" href="${escapeHtml(String(invoice?.open_url || '#'))}">Open / Pay</a></td>
+                    <td><a class="btn btn-primary btn-sm" href="${escapeHtml(String(invoice?.open_url || '#'))}">Open / Pay</a></td>
                 </tr>`).join('');
             }
         }
@@ -22255,7 +22378,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const requestToken = Date.now();
+        const requestToken = customerDuesFinderState.requestToken + 1;
         customerDuesFinderState.requestToken = requestToken;
         customerDuesFinderState.query = String(query || '');
         customerDuesFinderState.currency = String(currency || '').toUpperCase();
@@ -22299,25 +22422,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 requestToken,
             };
             renderCustomerDuesFinder();
-            setCustomerDuesFeedback(
-                String(payload.message || '').trim() !== ''
-                    ? String(payload.message || '')
-                    : customerDuesFinderState.selectedCustomer
-                    ? `Loaded dues for ${customerDuesFinderState.selectedCustomer.full_name || 'customer'}. Open a booking to use the stable same-currency payment flow.`
-                    : 'Search a customer with outstanding dues, then open the required booking.',
-                true
-            );
+            setCustomerDuesFeedback(String(payload.message || ''));
         } catch (error) {
             if (customerDuesFinderState.requestToken !== requestToken) {
                 return;
             }
-            renderCustomerDuesFinder();
-            setCustomerDuesFeedback(error instanceof Error ? error.message : 'Customer dues finder could not be loaded.');
+            const message = error instanceof Error ? error.message : 'Customer dues finder could not be loaded.';
+            if (customerDuesInvoicesModal && !customerDuesInvoicesModal.hidden && customerDuesSelectedSummary) {
+                customerDuesSelectedSummary.textContent = message;
+                if (customerDuesInvoicesBody) {
+                    customerDuesInvoicesBody.innerHTML = '<tr><td colspan="11" class="empty-cell">Return to the customer list and try again.</td></tr>';
+                }
+            } else {
+                setCustomerDuesFeedback(message);
+            }
         }
     };
-    window.workspaceLoadCustomerDuesFinder = (options = {}) => loadCustomerDuesFinder(options);
-
-    function openCustomerDuesInvoicesModal() {
+    function openCustomerDuesInvoicesModal(travelerId) {
         if (!(customerDuesInvoicesModal instanceof HTMLElement)) {
             return;
         }
@@ -22328,19 +22449,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (customerDuesInvoicesBody instanceof HTMLElement) {
             customerDuesInvoicesBody.innerHTML = '<tr><td colspan="11" class="empty-cell">Loading outstanding invoices...</td></tr>';
         }
+        customerDuesInvoiceTriggerId = travelerId;
         customerDuesInvoicesModal.hidden = false;
         customerDuesInvoicesModal.setAttribute('aria-hidden', 'false');
+        focusTarget('#customer-dues-invoices-title');
     }
-    window.workspaceOpenCustomerDuesInvoicesModal = openCustomerDuesInvoicesModal;
 
     function closeCustomerDuesInvoicesModal() {
-        if (!(customerDuesInvoicesModal instanceof HTMLElement)) {
+        if (!(customerDuesInvoicesModal instanceof HTMLElement) || customerDuesInvoicesModal.hidden) {
             return;
         }
 
         customerDuesInvoicesModal.hidden = true;
         customerDuesInvoicesModal.setAttribute('aria-hidden', 'true');
-        window.setTimeout(() => customerDuesSearchInput?.focus(), 20);
+        const trigger = customerDuesCustomersBody?.querySelector(`[data-customer-dues-select="${customerDuesInvoiceTriggerId}"]`);
+        (trigger || customerDuesSearchInput)?.focus();
+        customerDuesInvoiceTriggerId = 0;
     }
     window.workspaceCloseCustomerDuesInvoicesModal = closeCustomerDuesInvoicesModal;
 
@@ -22372,13 +22496,15 @@ document.addEventListener('DOMContentLoaded', () => {
     window.workspaceOpenCustomerDuesModal = openCustomerDuesModal;
 
     function closeCustomerDuesModal() {
-        if (!customerDuesModal) {
+        if (!customerDuesModal || customerDuesModal.hidden) {
             return;
         }
 
+        window.clearTimeout(duesSearchTimer);
         closeCustomerDuesInvoicesModal();
         customerDuesModal.hidden = true;
         customerDuesModal.setAttribute('aria-hidden', 'true');
+        station.querySelector('[data-workspace-action="customer-dues-finder"]')?.focus();
     }
     window.workspaceCloseCustomerDuesModal = closeCustomerDuesModal;
 
@@ -22881,9 +23007,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const option = customerAdvanceRefundReceipt.selectedOptions?.[0] || null;
         const amount = option instanceof HTMLOptionElement ? toNumber(option.dataset.availableAmount || 0) : 0;
-        if (amount > 0) {
-            customerAdvanceRefundAmount.value = formatMoney(amount);
-        }
+        customerAdvanceRefundAmount.value = formatWholeNumberInputValue(amount);
     };
 
     async function loadCustomerAdvanceRefundOptions() {
@@ -22896,6 +23020,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currency = String(customerAdvanceRefundCurrency?.value || customerAdvanceCurrency?.value || 'PKR').trim().toUpperCase();
 
         customerAdvanceRefundReceipt.innerHTML = '<option value="">Select customer advance</option>';
+        syncCustomerAdvanceRefundAmountFromSelection();
         if (travelerId <= 0 || branchId <= 0 || customerAdvanceAvailableUrl === '') {
             return;
         }
@@ -22915,11 +23040,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok || payload?.ok !== true) throw new Error('Customer advance lookup unavailable');
             const advances = uniqueCustomerAdvanceRows(payload.advances);
             advances.forEach((advance) => {
-                const availableAmount = toNumber(advance.unallocated_amount || 0);
+                // Legacy balances may include fractions. Keep the suggested refund within the available credit.
+                const availableAmount = Math.floor(toNumber(advance.unallocated_amount || 0));
                 const option = document.createElement('option');
                 option.value = String(advance.id || '');
                 option.dataset.availableAmount = String(availableAmount);
-                option.textContent = `${advance.receipt_no || 'Advance'} / ${currency} ${formatMoney(availableAmount)} / ${advance.business_source_name || 'Unassigned Account'}`;
+                const displayedAmount = formatMoney(availableAmount);
+                option.textContent = `${advance.receipt_no || 'Advance'} / ${currency} ${displayedAmount} / ${advance.business_source_name || 'Unassigned Account'}`;
                 customerAdvanceRefundReceipt.appendChild(option);
             });
         } catch (error) {
@@ -23355,31 +23482,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function openSupplierSettlementModal() {
+    function openSupplierSettlementModal(trigger = null) {
         if (!supplierSettlementModal) {
             return;
         }
 
+        supplierSettlementTrigger = trigger;
         supplierSettlementModal.hidden = false;
         supplierSettlementModal.setAttribute('aria-hidden', 'false');
-        showFeedback('Supplier settlement opened. Review payable, paid amount, balance, and available advance.');
+        window.setTimeout(() => {
+            if (!supplierSettlementModal.hidden) {
+                focusTarget('#supplier-settlement-title');
+            }
+        }, 80);
     }
 
     function closeSupplierSettlementModal() {
-        if (!supplierSettlementModal) {
+        if (!supplierSettlementModal || supplierSettlementModal.hidden) {
             return;
         }
 
         supplierSettlementModal.hidden = true;
         supplierSettlementModal.setAttribute('aria-hidden', 'true');
-        if (supplierPositionReturnsToSupplierPayment) {
-            const cleanUrl = new URL(window.location.href);
+        const cleanUrl = new URL(window.location.href);
+        if (cleanUrl.searchParams.get('return_to_supplier_payment') === '1') {
             cleanUrl.searchParams.delete('supplier_position');
             cleanUrl.searchParams.delete('return_to_supplier_payment');
             cleanUrl.hash = '';
             window.history.replaceState({}, '', cleanUrl.toString());
             openSupplierHistoryModal();
+        } else {
+            supplierSettlementTrigger?.focus();
         }
+        supplierSettlementTrigger = null;
     }
 
     function updateSimplePostpaidSupplierForm() {
@@ -23618,6 +23753,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     paymentReceiptManagerModal?.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
             closePaymentReceiptManager();
         }
     });
@@ -24364,6 +24501,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 event.preventDefault();
                 customerPickerSelectionIndex = Math.min(customerPickerSelectionIndex + 1, Math.max(filteredCustomers.length - 1, 0));
                 renderCustomerPicker();
+                customerPickerResults?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 return;
             }
 
@@ -24371,11 +24509,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 event.preventDefault();
                 customerPickerSelectionIndex = Math.max(customerPickerSelectionIndex - 1, 0);
                 renderCustomerPicker();
+                customerPickerResults?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 return;
             }
 
             if (event.key === 'Enter') {
                 event.preventDefault();
+                if (browserIsOffline()) {
+                    showFeedback('Offline mode allows customer search only. Reconnect before loading a customer into a booking.');
+                    return;
+                }
                 startFreshWorkspaceForCustomer(filteredCustomers[customerPickerSelectionIndex] || null);
                 return;
             }
@@ -24621,6 +24764,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (toastMessage !== '') {
             showFeedback(toastMessage);
         }
+    }
+
+    if (requestedPanelId === 'dock-panel-print') {
+        syncWorkspacePrintLinks(currentBookingId());
+        revealWorkspaceSection('dock-panel-print', {
+            focusSelector: '#workspace-print-title',
+        });
     }
 
     if (requestedPanelId === 'dock-panel-documents') {
@@ -24954,7 +25104,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     filterAutocompleteCustomers();
                 }, 120);
             }
-        } else if (quickSearch) {
+        } else if (requestedPanelId === '' && station.querySelector('#workspace-search-results-title')) {
+            focusTarget('#workspace-search-results-title');
+        } else if (quickSearch && requestedPanelId !== 'dock-panel-print' && requestedPanelId !== 'dock-panel-suppliers') {
             window.setTimeout(() => {
                 quickSearch.focus();
                 quickSearch.select();

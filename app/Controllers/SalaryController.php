@@ -11,9 +11,12 @@ use App\Helpers\Flash;
 use App\Repositories\BusinessSourceRepository;
 use App\Repositories\MasterDataRepository;
 use App\Repositories\SalaryRepository;
+use App\Repositories\SalaryAdvanceRepository;
 use App\Repositories\TreasuryRepository;
 use App\Services\SalaryAccountMatcher;
 use App\Services\SalaryAdminService;
+use App\Services\SalaryAdvanceService;
+use App\Services\SalarySettlementService;
 use App\Services\SalaryOperationTraceService;
 use RuntimeException;
 
@@ -25,7 +28,7 @@ final class SalaryController extends BaseController
         $repository = new SalaryRepository($this->app);
         $masterData = new MasterDataRepository($this->app);
         $activeTab = (string) ($_GET['tab'] ?? 'record');
-        if (! in_array($activeTab, ['record', 'pay'], true)) {
+        if (! in_array($activeTab, ['record', 'pay', 'advance'], true)) {
             $activeTab = 'record';
         }
 
@@ -170,6 +173,7 @@ final class SalaryController extends BaseController
             'salaryActiveTab' => $activeTab,
             'salaryRecordRows' => $recordRows,
             'salaryPaymentRows' => $paymentRows,
+            'salaryAdvanceRows' => (new SalaryAdvanceRepository($this->app))->rows($accessibleBranchIds),
             'salaryOpenRecordRows' => $openRecordRows,
             'salaryBranchOptions' => $branchOptions,
             'salaryAccountOptions' => $accountOptions,
@@ -249,7 +253,7 @@ final class SalaryController extends BaseController
         Csrf::verifyOrFail($_POST['_token'] ?? null);
 
         try {
-            $this->runTraced('salary.payment.create', fn (): array => (new SalaryAdminService($this->app))->pay(
+            $this->runTraced('salary.payment.create', fn (): array => (new SalarySettlementService($this->app))->pay(
                 $_POST,
                 (int) Auth::id(),
                 Authorization::accessibleBranchIds()
@@ -260,6 +264,56 @@ final class SalaryController extends BaseController
         }
 
         $this->redirect('/salaries?tab=pay');
+    }
+
+    public function saveAdvance(): never
+    {
+        Csrf::verifyOrFail($_POST['_token'] ?? null);
+        try {
+            $this->runTraced('salary.advance.pay', fn (): array => [
+                'advance_id' => (new SalaryAdvanceService($this->app))->pay(
+                    $_POST, (int) Auth::id(), Authorization::accessibleBranchIds()
+                ),
+            ]);
+            Flash::success('Salary advance paid and recorded.');
+        } catch (RuntimeException $exception) {
+            Flash::error($exception->getMessage());
+        }
+        $this->redirect('/salaries?tab=advance');
+    }
+
+    public function correctAdvance(): never
+    {
+        Csrf::verifyOrFail($_POST['_token'] ?? null);
+        try {
+            $this->runTraced('salary.advance.correct', function (): array {
+                (new SalaryAdvanceService($this->app))->correctAmount(
+                    $_POST, (int) Auth::id(), Authorization::accessibleBranchIds()
+                );
+                return ['advance_id' => (int) ($_POST['advance_id'] ?? 0)];
+            });
+            Flash::success('Salary advance amount and related balances corrected.');
+        } catch (RuntimeException $exception) {
+            Flash::error($exception->getMessage());
+        }
+        $this->redirect('/salaries?tab=advance');
+    }
+
+    public function voidAdvance(): never
+    {
+        Csrf::verifyOrFail($_POST['_token'] ?? null);
+        try {
+            $this->runTraced('salary.advance.void', function (): array {
+                (new SalaryAdvanceService($this->app))->void(
+                    $_POST, (int) Auth::id(), Authorization::accessibleBranchIds()
+                );
+                return ['advance_id' => (int) ($_POST['advance_id'] ?? 0)];
+            });
+            Flash::success('Salary advance voided; linked salary dues reopened.');
+        } catch (RuntimeException $exception) {
+            Flash::error($exception->getMessage());
+        }
+        $this->redirect('/salaries?tab=advance');
     }
 
     public function updatePayment(): never
@@ -352,6 +406,9 @@ final class SalaryController extends BaseController
         $outstandingByCurrency = [];
 
         foreach ($recordRows as $row) {
+            if (strtolower(str_replace(' ', '_', (string) ($row['status'] ?? 'open'))) === 'void') {
+                continue;
+            }
             $currency = strtoupper(trim((string) ($row['currency'] ?? 'PKR'))) ?: 'PKR';
             $grossByCurrency[$currency] = round(($grossByCurrency[$currency] ?? 0) + (float) ($row['gross_debit_amount'] ?? 0), 2);
             $paidByCurrency[$currency] = round(($paidByCurrency[$currency] ?? 0) + (float) ($row['paid_credit_amount'] ?? 0), 2);

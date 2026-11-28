@@ -34,7 +34,7 @@ $clearHistoryUrl = url('/suppliers/settlements/global?' . http_build_query(array
 ], static fn ($value): bool => $value !== null && $value !== '')));
 ?>
 
-<section class="page-head global-settlement-head">
+<section class="page-head global-settlement-head settlement-workspace-head">
     <div>
         <h1>Supplier Payment</h1>
         <p>Record one lump-sum payment against the supplier account.</p>

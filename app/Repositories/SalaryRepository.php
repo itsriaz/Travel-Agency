@@ -98,10 +98,13 @@ final class SalaryRepository extends BaseRepository
             : "COALESCE(p.currency, r.currency) AS payment_currency,
                 p.paid_amount AS source_paid_amount,
                 NULL AS exchange_rate_to_salary,";
+        $advanceSelect = $this->columnExists('employee_salary_payments', 'salary_advance_id')
+            ? 'p.salary_advance_id,' : 'NULL AS salary_advance_id,';
         $statement = $this->db->prepare(
             "SELECT
                 p.id,
                 p.salary_record_id,
+                {$advanceSelect}
                 p.payment_date,
                 p.branch_id,
                 pb.name AS payment_branch_name,
@@ -504,6 +507,19 @@ final class SalaryRepository extends BaseRepository
         );
         $statement->execute(['salary_record_id' => $salaryRecordId]);
 
+        return (int) $statement->fetchColumn();
+    }
+
+    public function activeAdvanceAllocationCountForRecord(int $salaryRecordId): int
+    {
+        if (! $this->columnExists('employee_salary_payments', 'salary_advance_id')) {
+            return 0;
+        }
+        $statement = $this->db->prepare(
+            'SELECT COUNT(*) FROM employee_salary_payments
+             WHERE salary_record_id = ? AND salary_advance_id IS NOT NULL AND status = "posted"'
+        );
+        $statement->execute([$salaryRecordId]);
         return (int) $statement->fetchColumn();
     }
 

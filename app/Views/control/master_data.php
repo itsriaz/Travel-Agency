@@ -48,7 +48,6 @@ $systemRows = array_sum(array_map(
     <div class="panel-header">
         <div>
             <h2>Register Navigator</h2>
-            <p>Open a management tool or jump directly to a register.</p>
         </div>
         <div class="panel-meta"><?= e((string) $totalRows) ?> total setup rows</div>
     </div>

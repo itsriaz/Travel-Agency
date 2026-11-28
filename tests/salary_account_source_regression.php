@@ -127,6 +127,13 @@ try {
     ], $actorId, [$branchId]);
     $assert((string) ($repository->findRecord($recordId, [$branchId])['status'] ?? '') === 'void', 'Void All still voids the salary debit');
     $assert((string) ($repository->findPayment((int) $payment['salary_payment_id'], [$branchId])['status'] ?? '') === 'void', 'Void All still voids linked credits');
+    $voidReport = (new ReportService($app))->reportState([
+        'report' => 'salary_report', 'branch_id' => $branchId,
+        'business_source_id' => $accountId,
+        'date_from' => '2099-12-01', 'date_to' => '2099-12-31',
+    ], [$branchId], $actorId);
+    $assert((string) ($voidReport['summaryCards'][0]['value'] ?? '') === 'PKR 0.00',
+        'Voided salary no longer remains in the report summary');
 
     $auditAfter = (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE event_name LIKE 'salary.%'")->fetchColumn();
     $assert($auditAfter - $auditBefore === 4, 'Every tested write has a transaction-bound audit entry');

@@ -80,11 +80,12 @@ final class SalaryOperationTraceService
     private static function selectedFields(array $row): array
     {
         $keys = [
-            'id', 'salary_record_id', 'salary_payment_id', 'business_source_id', 'branch_id',
+            'id', 'salary_record_id', 'salary_payment_id', 'advance_id', 'salary_advance_id',
+            'business_source_id', 'branch_id',
             'salary_month', 'record_date', 'payment_date', 'currency', 'payment_currency',
             'basic_salary_amount', 'bonus_amount', 'gross_debit_amount', 'paid_credit_amount',
             'deduction_credit_amount', 'outstanding_amount', 'paid_amount', 'source_paid_amount',
-            'deduction_amount', 'exchange_rate_to_salary', 'treasury_account_id', 'payment_method',
+            'deduction_amount', 'amount', 'exchange_rate_to_salary', 'treasury_account_id', 'payment_method',
             'status',
         ];
         $selected = [];

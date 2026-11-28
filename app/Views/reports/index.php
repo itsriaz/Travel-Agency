@@ -70,12 +70,12 @@ $supplierOptions = is_array($supplierOptions ?? null) ? $supplierOptions : [];
 $selectedReport = (string) ($selectedReport ?? 'receivable_aging');
 $showTraceColumn = (bool) ($showTraceColumn ?? false);
 $customerLedgerReports = ['customer_outstanding', 'customer_ledger', 'customer_detail_ledger'];
-$accountFilteredReports = array_merge($customerLedgerReports, ['customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'financial_correction_register', 'reversed_linked_adjustments', 'receivable_aging', 'payable_aging', 'supplier_ledger', 'supplier_outstanding', 'supplier_receivable', 'payable_refunds', 'service_profit', 'loss_report', 'salary_report', 'reminder_hub']);
+$accountFilteredReports = array_merge($customerLedgerReports, ['customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'financial_correction_register', 'reversed_linked_adjustments', 'receivable_aging', 'payable_aging', 'supplier_ledger', 'supplier_outstanding', 'supplier_receivable', 'payable_refunds', 'service_profit', 'loss_report', 'salary_report', 'salary_advance_report', 'reminder_hub']);
 $supplierFilteredReports = ['prepaid_supplier_ledger', 'supplier_postpaid_payments', 'supplier_prepaid_payments', 'supplier_all_payments', 'supplier_outstanding', 'supplier_receivable', 'payable_refunds', 'payable_aging', 'supplier_ledger', 'reversed_linked_adjustments', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'service_profit', 'loss_report'];
 $debitCreditFilteredReports = ['money_in_out_ledger', 'cash_bank_ledger', 'customer_outstanding', 'customer_ledger', 'customer_detail_ledger', 'supplier_ledger', 'booking_voucher_ledger', 'actual_money_voucher_ledger'];
 $customerFilteredReports = ['customer_outstanding', 'receivable_aging', 'customer_ledger', 'customer_detail_ledger', 'customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'loss_report', 'reminder_hub'];
-$wideViewReports = array_merge($customerLedgerReports, ['customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'receivable_aging', 'airline_payable_report', 'supplier_receivable', 'payable_refunds', 'supplier_ledger', 'supplier_prepaid_payments', 'prepaid_supplier_ledger', 'financial_correction_register', 'reversed_linked_adjustments', 'expense_register', 'salary_report', 'money_in_out_ledger', 'internal_treasury_transfer', 'cash_bank_ledger', 'issue_reissue_refund_register', 'service_profit', 'loss_report', 'reminder_hub']);
-$printableReportKeys = ['receivable_aging', 'customer_outstanding', 'customer_detail_ledger', 'customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'customer_departure_register', 'expense_register', 'salary_report', 'money_in_out_ledger', 'internal_treasury_transfer', 'cash_bank_ledger', 'cash_flow', 'cash_bank_position', 'supplier_ledger', 'supplier_outstanding', 'supplier_receivable', 'payable_refunds', 'airline_payable_report', 'supplier_postpaid_payments', 'supplier_prepaid_payments', 'supplier_all_payments', 'prepaid_supplier_ledger', 'reversed_linked_adjustments', 'service_profit', 'loss_report'];
+$wideViewReports = array_merge($customerLedgerReports, ['customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'receivable_aging', 'airline_payable_report', 'supplier_receivable', 'payable_refunds', 'supplier_ledger', 'supplier_prepaid_payments', 'prepaid_supplier_ledger', 'financial_correction_register', 'reversed_linked_adjustments', 'expense_register', 'salary_report', 'salary_advance_report', 'money_in_out_ledger', 'internal_treasury_transfer', 'cash_bank_ledger', 'issue_reissue_refund_register', 'service_profit', 'loss_report', 'reminder_hub']);
+$printableReportKeys = ['receivable_aging', 'customer_outstanding', 'customer_detail_ledger', 'customer_advance_ledger', 'actual_money_voucher_ledger', 'booking_voucher_ledger', 'customer_departure_register', 'expense_register', 'salary_report', 'salary_advance_report', 'money_in_out_ledger', 'internal_treasury_transfer', 'cash_bank_ledger', 'cash_flow', 'cash_bank_position', 'supplier_ledger', 'supplier_outstanding', 'supplier_receivable', 'payable_refunds', 'airline_payable_report', 'supplier_postpaid_payments', 'supplier_prepaid_payments', 'supplier_all_payments', 'prepaid_supplier_ledger', 'reversed_linked_adjustments', 'service_profit', 'loss_report'];
 $canCorrectSupplierAdvances = \App\Helpers\Auth::isFinancialAdmin();
 if ($selectedReport === 'prepaid_supplier_ledger' && ! $canCorrectSupplierAdvances) {
     $columns = array_values(array_filter($columns, static fn (array $column): bool => ($column['key'] ?? '') !== 'action'));
@@ -530,6 +530,8 @@ $exportQuery = http_build_query([
     'branch_id' => (int) ($filters['branchId'] ?? 0),
     'currency' => (string) ($filters['currency'] ?? ''),
     'business_source_id' => (int) ($filters['businessSourceId'] ?? 0),
+    'salary_advance_name' => (string) ($filters['salaryAdvanceName'] ?? ''),
+    'salary_advance_status' => (string) ($filters['salaryAdvanceStatus'] ?? 'posted'),
     'expense_category_id' => (int) ($filters['expenseCategoryId'] ?? 0),
     'customer_name' => (string) ($filters['customerName'] ?? ''),
     'supplier_id' => (int) ($filters['supplierId'] ?? 0),
@@ -588,8 +590,8 @@ $formatLedgerBalance = static function (string $value, string $report) use ($isL
     }
 
     $amount = (float) $numeric;
-    $precision = $report === 'supplier_ledger' ? 0 : 2;
-    if (abs($amount) < 0.005) {
+    $precision = in_array($report, ['supplier_ledger', 'customer_ledger'], true) ? 0 : 2;
+    if ($report === 'customer_ledger' ? round($amount) === 0.0 : abs($amount) < 0.005) {
         return number_format(0, $precision);
     }
 
@@ -830,8 +832,8 @@ if ($selectedReport === 'receivable_aging') {
     .linked-account-summary-grid .stat-card {
         min-height: 54px;
         padding: 8px 12px 7px 14px;
-        border-radius: 14px;
-        box-shadow: 0 6px 14px rgba(15, 43, 77, 0.05);
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(34, 46, 139, 0.06);
     }
 
     .report-stat-grid .stat-label,
@@ -847,6 +849,7 @@ if ($selectedReport === 'receivable_aging') {
         margin: 5px 0 0;
         color: #092a4d;
         font-size: 15px;
+        font-variant-numeric: tabular-nums;
         line-height: 1.08;
         font-weight: 800;
     }
@@ -1158,11 +1161,11 @@ if ($selectedReport === 'receivable_aging') {
         background: #fff;
     }
 
-    .dense-table thead th {
-        background: linear-gradient(180deg, #eef5fc 0%, #e2edf8 100%);
-        color: #36597d;
-        border-top: 1px solid #d7e4f1;
-        border-bottom: 1px solid #c9d8e7;
+    .admin-page-shell .report-results-panel .dense-table thead th {
+        background: #e6edff;
+        color: #263e7e;
+        border-top: 1px solid #d1ddf8;
+        border-bottom: 1px solid #bacaf0;
         white-space: nowrap;
     }
 
@@ -1199,9 +1202,9 @@ if ($selectedReport === 'receivable_aging') {
     }
 
     .dense-table tfoot td {
-        border-top: 2px solid #b9cce0;
-        background: linear-gradient(180deg, #f3f8fd 0%, #e8f1fa 100%);
-        color: #102b46;
+        border-top: 2px solid #9bcdbf;
+        background: #e6f6ef;
+        color: #164b41;
         font-weight: 800;
         white-space: nowrap;
     }
@@ -1633,6 +1636,12 @@ if ($selectedReport === 'receivable_aging') {
         font-size: 11px;
     }
 
+    @media (max-width: 1100px) {
+        .admin-page-shell .main-grid:has(> .content-panel > .reports-page-head) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
     @media (max-width: 760px) {
         .supplier-advance-footer-grid {
             grid-template-columns: 1fr;
@@ -1981,56 +1990,20 @@ if ($selectedReport === 'receivable_aging') {
         overflow-wrap: anywhere;
     }
 
-    .reports-page-head {
-        position: relative;
-        isolation: isolate;
-        min-height: 82px;
-        padding: 16px 20px;
-        overflow: hidden;
-        border: 1px solid #d4e2ee;
-        border-radius: 18px;
-        background:
-            radial-gradient(circle at 91% 12%, rgba(38, 145, 198, 0.14), transparent 31%),
-            linear-gradient(135deg, #ffffff 0%, #f6faff 58%, #edf6fc 100%);
-        box-shadow: 0 12px 30px rgba(18, 54, 88, 0.08);
+    .admin-page-shell .reports-page-head {
+        align-items: center;
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        border-color: #283f9b;
+        border-radius: 12px;
+        background: linear-gradient(105deg, #222e8b, #214ac5 58%, #08677d);
+        box-shadow: 0 5px 14px rgba(34, 46, 139, 0.18);
     }
 
-    .reports-page-head::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        inset: 14px auto 14px 0;
-        width: 5px;
-        border-radius: 0 6px 6px 0;
-        background: linear-gradient(180deg, #1695c5 0%, #0a608f 100%);
-    }
-
-    .reports-title-lockup {
-        display: grid;
-        gap: 2px;
-    }
-
-    .reports-eyebrow {
-        color: #2784ae;
-        font-size: 10px;
-        font-weight: 900;
-        letter-spacing: 0.12em;
-        line-height: 1;
-        text-transform: uppercase;
-    }
-
-    .reports-page-head h1 {
-        color: #092b4c;
-        font-size: 25px;
-        line-height: 1.1;
-        letter-spacing: -0.025em;
-    }
-
-    .reports-page-head p {
-        margin-top: 2px;
-        color: #617b92;
-        font-size: 11px;
-        font-weight: 600;
+    .admin-page-shell .reports-page-head h1 {
+        color: #fff;
+        font-size: 20px;
+        line-height: 1.2;
     }
 
     .reports-page-head .page-actions {
@@ -2039,31 +2012,54 @@ if ($selectedReport === 'receivable_aging') {
     }
 
     .reports-page-head .btn {
-        min-height: 36px;
-        padding: 7px 14px;
-        border-radius: 10px;
-        font-size: 12px;
-        font-weight: 800;
-        box-shadow: 0 6px 14px rgba(17, 70, 104, 0.1);
+        min-height: 30px;
+        padding: 5px 10px;
+        border-color: #acbde0;
+        background: #fff;
+        color: #2a4278;
+        font-size: 11px;
+    }
+
+    .reports-page-head .btn:hover {
+        border-color: #6f8add;
+        background: #e9efff;
+    }
+
+    .reports-page-head .btn:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+    }
+
+    .admin-page-shell :is(.reports-filter-panel, .report-results-panel):not(.is-expanded) {
+        min-width: 0;
+        padding: 12px;
+        border-color: #c2d0f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(34, 46, 139, 0.07);
     }
 
     .reports-filter-panel {
-        padding: 15px 16px 14px;
-        border-color: #d7e3ed;
-        border-radius: 18px;
-        background: linear-gradient(180deg, #ffffff 0%, #f9fbfd 100%);
-        box-shadow: 0 12px 28px rgba(17, 53, 84, 0.07);
+        margin-bottom: 8px;
     }
 
-    .reports-filter-panel .panel-header {
+    .admin-page-shell :is(.reports-filter-panel, .report-results-panel) .panel-header {
         align-items: center;
-        margin-bottom: 12px;
-        padding: 0 0 10px;
-        border-bottom-color: #dfe8f0;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        padding: 7px 10px;
+        border-bottom: 0;
+        border-radius: 6px;
+        background: #e6edff;
     }
 
-    .reports-filter-panel .panel-header h2,
-    .report-summary-group .panel-header h2 {
+    .admin-page-shell :is(.reports-filter-panel, .report-results-panel) .panel-header h2 {
+        color: #223d99;
+        font-size: 14px;
+        line-height: 1.3;
+    }
+
+    .admin-page-shell .report-summary-group .panel-header h2 {
         position: relative;
         padding-left: 13px;
         color: #0c304f;
@@ -2072,7 +2068,6 @@ if ($selectedReport === 'receivable_aging') {
         letter-spacing: -0.01em;
     }
 
-    .reports-filter-panel .panel-header h2::before,
     .report-summary-group .panel-header h2::before {
         content: "";
         position: absolute;
@@ -2081,18 +2076,18 @@ if ($selectedReport === 'receivable_aging') {
         width: 4px;
         height: 17px;
         border-radius: 999px;
-        background: linear-gradient(180deg, #21a4d0 0%, #0d668f 100%);
+        background: #214ac5;
         transform: translateY(-50%);
     }
 
     #reports-filter-form.reports-filter-grid {
-        grid-template-columns: repeat(5, minmax(150px, 1fr));
-        gap: 11px 14px;
+        grid-template-columns: minmax(205px, 1.2fr) repeat(4, minmax(0, 1fr));
+        gap: 8px 12px;
         align-items: end;
     }
 
     #reports-filter-form.reports-filter-grid.reports-filter-grid--money {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: minmax(220px, 1.2fr) repeat(5, minmax(0, 1fr));
     }
 
     #reports-filter-form.reports-filter-grid--money > .station-field,
@@ -2110,40 +2105,46 @@ if ($selectedReport === 'receivable_aging') {
         gap: 5px;
     }
 
-    #reports-filter-form.reports-filter-grid .station-field span {
+    #reports-filter-form.reports-filter-grid :is(.station-field > span, .report-filter-field > label) {
         min-height: auto;
-        color: #4c6880;
+        color: #30456e;
         font-size: 10px;
         font-weight: 850;
         letter-spacing: 0.055em;
         text-transform: uppercase;
     }
 
-    #reports-filter-form.reports-filter-grid .station-field input,
-    #reports-filter-form.reports-filter-grid .station-field select {
-        min-height: 37px;
-        padding: 7px 11px;
-        border: 1px solid #bfd0df;
-        border-radius: 9px;
-        background-color: #fbfdff;
+    #reports-filter-form.reports-filter-grid .report-filter-field {
+        display: grid;
+        gap: 3px;
+    }
+
+    #reports-filter-form.reports-filter-grid :is(.station-field, .report-filter-field) :is(input, select) {
+        min-height: 32px;
+        padding: 5px 9px;
+        border: 1px solid #aebfdf;
+        border-radius: 6px;
+        background: #fff;
         color: #172c40;
         font-size: 12px;
-        box-shadow: inset 0 1px 2px rgba(15, 47, 78, 0.025);
-        transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
     }
 
-    #reports-filter-form.reports-filter-grid .station-field input:hover,
-    #reports-filter-form.reports-filter-grid .station-field select:hover {
-        border-color: #91b7ce;
-        background-color: #ffffff;
+    #reports-filter-form.reports-filter-grid select[name="report"] {
+        border-color: #708bdf;
+        background: #edf2ff;
+        color: #203d94;
+        font-weight: 700;
     }
 
-    #reports-filter-form.reports-filter-grid .station-field input:focus,
-    #reports-filter-form.reports-filter-grid .station-field select:focus {
-        outline: none;
-        border-color: #248dbb;
-        background-color: #ffffff;
-        box-shadow: 0 0 0 3px rgba(36, 141, 187, 0.13);
+    #reports-filter-form.reports-filter-grid :is(.station-field, .report-filter-field) :is(input, select):hover {
+        border-color: #6f8add;
+    }
+
+    #reports-filter-form.reports-filter-grid :is(.station-field, .report-filter-field) :is(input, select):focus-visible,
+    .reports-filter-actions .btn:focus-visible,
+    .report-results-panel :is(a, button):focus-visible {
+        outline: 2px solid #2855d6;
+        outline-offset: 1px;
     }
 
     .reports-filter-actions {
@@ -2151,16 +2152,35 @@ if ($selectedReport === 'receivable_aging') {
         align-items: center;
         gap: 8px;
         margin-top: 1px;
-        padding-top: 10px;
-        border-top: 1px dashed #d8e3ec;
+        padding-top: 8px;
+        border-top: 1px solid #dce5f8;
     }
 
     .reports-filter-actions .btn {
-        min-height: 36px;
-        padding: 7px 15px;
-        border-radius: 9px;
+        min-height: 30px;
+        padding: 5px 10px;
+        border-radius: 6px;
         font-size: 11px;
         font-weight: 850;
+    }
+
+    .reports-filter-actions .btn-primary {
+        border-color: #08796b;
+        background: #08796b;
+    }
+
+    .reports-filter-actions .btn-primary:hover {
+        border-color: #066357;
+        background: #066357;
+    }
+
+    .admin-page-shell .report-results-panel .dense-table-wrap {
+        border-color: #c2d0f0;
+        border-radius: 8px;
+    }
+
+    .report-results-panel .customer-ledger-toolbar-actions {
+        flex-wrap: wrap;
     }
 
     .report-summary-group {
@@ -2304,9 +2324,8 @@ if ($selectedReport === 'receivable_aging') {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .reports-page-head {
+        .admin-page-shell .reports-page-head {
             align-items: stretch;
-            min-height: 0;
         }
 
         .reports-page-head .page-actions {
@@ -2321,17 +2340,102 @@ if ($selectedReport === 'receivable_aging') {
             grid-template-columns: 1fr;
         }
 
+        #reports-filter-form.reports-filter-grid > .span-3 {
+            grid-column: span 1;
+        }
+
         .report-summary-group--account_summary .report-stat-grid {
             grid-template-columns: 1fr;
         }
     }
+    .admin-page-shell .report-panel--customer-ledger .account-ledger-main-header {
+        padding: 8px 12px;
+        background: linear-gradient(105deg, #2e2783, #244ac1 64%, #12688c);
+    }
+
+    .admin-page-shell .report-panel--customer-ledger .account-ledger-main-header h2 {
+        color: #fff;
+        font-size: 16px;
+    }
+
+    .report-panel--customer-ledger .account-ledger-main-header .btn {
+        border-color: #c0cbed;
+        background: #f9fbff;
+        color: #273b76;
+    }
+
+    .report-panel--customer-ledger.is-expanded {
+        inset: 10px;
+        border-radius: 12px;
+    }
+
+    .report-panel--customer-ledger.is-expanded #customer-ledger-expand-button {
+        display: none;
+    }
+
+    .report-panel--customer-ledger .account-ledger-wide-print {
+        display: none;
+    }
+
+    .report-panel--customer-ledger.is-expanded .account-ledger-wide-print {
+        display: inline-flex;
+    }
+
+    .account-ledger-section-title {
+        margin: 8px 0 5px;
+        color: #263e87;
+        font-size: 13px;
+        font-weight: 850;
+    }
+
+    .report-panel--customer-ledger :is(.account-ledger-summary-table, .account-ledger-detail-table) {
+        min-width: 100%;
+    }
+
+    .report-panel--customer-ledger :is(th, td):is(
+        [data-column-key="recognized_profit_loss"], [data-column-key="invoice_amount"],
+        [data-column-key="total_debit"], [data-column-key="total_credit"], [data-column-key="customer_paid"],
+        [data-column-key="outstanding_amount"], [data-column-key="debit_amount"], [data-column-key="credit_amount"],
+        [data-column-key="invoice_count"], [data-column-key="balance_amount"]
+    ) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .report-panel--customer-ledger .account-ledger-summary-table td[data-column-key="outstanding_amount"] {
+        background: #edf2ff;
+        color: #263e87;
+        font-weight: 800;
+    }
+
+    .account-ledger-balance {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #f1f4fa;
+        color: #495b75;
+        font-weight: 800;
+    }
+
+    .account-ledger-balance--debit {
+        background: #fff0d9;
+        color: #7e440e;
+    }
+
+    .account-ledger-balance--credit {
+        background: #dcf3ee;
+        color: #135e50;
+    }
+
+    .report-panel--customer-ledger [tabindex="0"]:focus-visible {
+        outline: 2px solid #365bd9;
+        outline-offset: 1px;
+    }
 </style>
 
 <section class="page-head reports-page-head">
-    <div class="reports-title-lockup">
-        <span class="reports-eyebrow">Operations &amp; Finance</span>
+    <div>
         <h1>Reports</h1>
-        <p>Clear financial positions, operational activity, and audit-ready detail.</p>
     </div>
     <div class="page-actions">
         <a class="btn btn-primary" id="reports-export-link" data-report-csv-link href="<?= e(url('/reports/export.csv?' . $exportQuery)) ?>">Export CSV</a>
@@ -2387,10 +2491,12 @@ if ($selectedReport === 'receivable_aging') {
             <span>Date To</span>
             <input type="date" name="date_to" value="<?= e((string) ($filters['dateTo'] ?? '')) ?>" data-report-filter="debounced-date">
         </label>
-        <label class="station-field span-2 report-date-field">
-            <span>As Of Date</span>
-            <input type="date" name="as_of_date" value="<?= e((string) ($filters['asOfDate'] ?? date('Y-m-d'))) ?>" data-report-filter="debounced-date">
-        </label>
+        <?php if ($selectedReport !== 'salary_advance_report'): ?>
+            <label class="station-field span-2 report-date-field">
+                <span>As Of Date</span>
+                <input type="date" name="as_of_date" value="<?= e((string) ($filters['asOfDate'] ?? date('Y-m-d'))) ?>" data-report-filter="debounced-date">
+            </label>
+        <?php endif; ?>
         <label class="station-field span-1">
             <span>Currency</span>
             <select name="currency" data-report-filter="immediate">
@@ -2439,14 +2545,28 @@ if ($selectedReport === 'receivable_aging') {
         <?php endif; ?>
         <?php if (in_array($selectedReport, $accountFilteredReports, true)): ?>
             <label class="station-field span-2">
-                <span>Account</span>
+                <span><?= $selectedReport === 'salary_advance_report' ? 'Employee Account' : 'Account' ?></span>
                 <select name="business_source_id" data-report-filter="immediate">
-                    <option value="0" <?= $selectedBusinessSourceId <= 0 ? 'selected' : '' ?>>All Accounts</option>
+                    <option value="0" <?= $selectedBusinessSourceId <= 0 ? 'selected' : '' ?>><?= $selectedReport === 'salary_advance_report' ? 'All Employees' : 'All Accounts' ?></option>
                     <?php foreach ($businessSourceOptions as $businessSourceOption): ?>
                         <option value="<?= e((string) ($businessSourceOption['id'] ?? 0)) ?>" <?= $selectedBusinessSourceId === (int) ($businessSourceOption['id'] ?? 0) ? 'selected' : '' ?>>
                             <?= e((string) ($businessSourceOption['name'] ?? 'Account')) ?>
                         </option>
                     <?php endforeach; ?>
+                </select>
+            </label>
+        <?php endif; ?>
+        <?php if ($selectedReport === 'salary_advance_report'): ?>
+            <label class="station-field span-2">
+                <span>Search Employee Name</span>
+                <input type="text" name="salary_advance_name" maxlength="120" value="<?= e((string) ($filters['salaryAdvanceName'] ?? '')) ?>" placeholder="Type part of a name" data-report-filter="debounced-text">
+            </label>
+            <label class="station-field span-2">
+                <span>Status</span>
+                <select name="salary_advance_status" data-report-filter="immediate">
+                    <option value="posted" <?= ($filters['salaryAdvanceStatus'] ?? 'posted') === 'posted' ? 'selected' : '' ?>>Active</option>
+                    <option value="void" <?= ($filters['salaryAdvanceStatus'] ?? 'posted') === 'void' ? 'selected' : '' ?>>Voided</option>
+                    <option value="all" <?= ($filters['salaryAdvanceStatus'] ?? 'posted') === 'all' ? 'selected' : '' ?>>All</option>
                 </select>
             </label>
         <?php endif; ?>
@@ -2854,9 +2974,9 @@ if ($selectedReport === 'receivable_aging') {
     <?php if ($selectedReport === 'cash_bank_position'): ?></div><?php endif; ?>
 <?php endif; ?>
 
-<section class="panel compact-panel<?= $selectedReport === 'reminder_hub' ? ' report-panel--reminder-hub' : '' ?><?= in_array($selectedReport, $wideViewReports, true) ? ' customer-ledger-panel' : '' ?>">
-    <?php if (! in_array($selectedReport, $customerLedgerReports, true) || ($selectedReport === 'customer_detail_ledger' && $customerOutstandingSummaryRows === [])): ?>
-        <div class="panel-header<?= in_array($selectedReport, $wideViewReports, true) ? ' customer-ledger-toolbar' : '' ?>">
+<section class="panel compact-panel report-results-panel<?= $selectedReport === 'reminder_hub' ? ' report-panel--reminder-hub' : '' ?><?= $selectedReport === 'customer_ledger' ? ' report-panel--customer-ledger' : '' ?><?= in_array($selectedReport, $wideViewReports, true) ? ' customer-ledger-panel' : '' ?>">
+    <?php if ($selectedReport === 'customer_ledger' || ! in_array($selectedReport, $customerLedgerReports, true) || ($selectedReport === 'customer_detail_ledger' && $customerOutstandingSummaryRows === [])): ?>
+        <div class="panel-header<?= in_array($selectedReport, $wideViewReports, true) ? ' customer-ledger-toolbar' : '' ?><?= $selectedReport === 'customer_ledger' ? ' account-ledger-main-header' : '' ?>">
             <h2><?= e((string) ($reportOptions[$selectedReport] ?? 'Report')) ?></h2>
             <?php if (in_array($selectedReport, $wideViewReports, true)): ?>
                 <div class="customer-ledger-toolbar-actions">
@@ -2864,11 +2984,11 @@ if ($selectedReport === 'receivable_aging') {
                         <a class="btn btn-sm" data-report-csv-link href="<?= e(url('/reports/export.csv?' . $exportQuery)) ?>">Export CSV</a>
                     <?php endif; ?>
                     <?php if ($selectedReport === 'customer_ledger'): ?>
-                        <a class="btn btn-sm" href="<?= e(url('/reports/account-ledger-print?' . $exportQuery)) ?>" target="_blank" rel="noopener">Print / PDF</a>
+                        <a class="btn btn-sm account-ledger-wide-print" href="<?= e(url('/reports/account-ledger-print?' . $exportQuery)) ?>" target="_blank" rel="noopener">Print / PDF</a>
                     <?php elseif (in_array($selectedReport, $printableReportKeys, true)): ?>
                         <a class="btn btn-sm" href="<?= e(url('/reports/print?' . $exportQuery)) ?>" target="_blank" rel="noopener">Print / PDF</a>
                     <?php endif; ?>
-                    <button class="btn btn-sm" type="button" id="customer-ledger-expand-button">Open Wide View</button>
+                    <button class="btn btn-sm" type="button" id="customer-ledger-expand-button"<?= $selectedReport === 'customer_ledger' ? ' aria-expanded="false"' : '' ?>>Open Wide View</button>
                     <button class="btn btn-sm customer-ledger-close" type="button" id="customer-ledger-close-button">Close Wide View</button>
                 </div>
             <?php endif; ?>
@@ -2876,6 +2996,9 @@ if ($selectedReport === 'receivable_aging') {
     <?php endif; ?>
     <?php if ($selectedReport === 'reversed_linked_adjustments'): ?>
         <p class="report-context-line"><?= e($reportContextLine) ?> Amounts are full adjustment totals, not individual invoice shares.</p>
+    <?php endif; ?>
+    <?php if ($selectedReport === 'salary_advance_report'): ?>
+        <p class="report-context-line">Date filters select when advances were paid. Salary covered and advance remaining show current balances; voided payments are excluded from active totals.</p>
     <?php endif; ?>
     <?php if ($selectedReport === 'cash_bank_ledger'): ?>
         <p class="report-context-line">Money In and Money Out are posted journal movements. Account Balance includes the opening balance and earlier posted entries, even when filters hide them.</p>
@@ -2929,16 +3052,18 @@ if ($selectedReport === 'receivable_aging') {
         </div>
     <?php endif; ?>
     <?php if (in_array($selectedReport, $customerLedgerReports, true) && $customerOutstandingSummaryRows !== []): ?>
+        <?php if ($selectedReport === 'customer_ledger'): ?>
+            <h3 class="account-ledger-section-title" id="account-ledger-summary-title"><?= ($isLinkedPartyLedger ?? false) ? 'Account Summary' : 'Account Ledger Summary' ?></h3>
+        <?php else: ?>
         <div class="panel-header customer-ledger-toolbar" style="padding-top: 0.15rem;">
-            <h2><?= e($selectedReport === 'customer_ledger'
-                ? (($isLinkedPartyLedger ?? false) ? 'Account Summary' : 'Account Ledger Summary')
-                : 'Customer Ledger Summary') ?></h2>
+            <h2>Customer Ledger Summary</h2>
             <div class="customer-ledger-toolbar-actions">
                 <button class="btn btn-sm" type="button" id="customer-ledger-expand-button">Open Wide View</button>
                 <button class="btn btn-sm customer-ledger-close" type="button" id="customer-ledger-close-button">Close Wide View</button>
             </div>
         </div>
-        <div class="dense-table-wrap customer-ledger-summary-wrap<?= $selectedReport === 'customer_ledger' ? ' account-ledger-summary-wrap' : '' ?><?= $selectedReport === 'customer_ledger' && ($isLinkedPartyLedger ?? false) ? ' linked-account-summary-wrap' : '' ?>">
+        <?php endif; ?>
+        <div class="dense-table-wrap customer-ledger-summary-wrap<?= $selectedReport === 'customer_ledger' ? ' account-ledger-summary-wrap' : '' ?><?= $selectedReport === 'customer_ledger' && ($isLinkedPartyLedger ?? false) ? ' linked-account-summary-wrap' : '' ?>"<?= $selectedReport === 'customer_ledger' ? ' role="region" tabindex="0" aria-labelledby="account-ledger-summary-title"' : '' ?>>
             <table class="dense-table<?= $selectedReport === 'customer_ledger' ? ' account-ledger-summary-table' : '' ?><?= $selectedReport === 'customer_ledger' && ($isLinkedPartyLedger ?? false) ? ' linked-account-summary-table' : '' ?>">
                 <thead>
                     <tr>
@@ -3017,7 +3142,10 @@ if ($selectedReport === 'receivable_aging') {
     <?php if ($selectedReport === 'supplier_all_payments'): ?>
         <p class="report-context-note">Supplier account balance above follows the Supplier Ledger. Payment rows below show each payment's recorded allocation and remaining source credit.</p>
     <?php endif; ?>
-    <div class="dense-table-wrap receivable-aging-detail-section" id="ledger-detail-section">
+    <?php if ($selectedReport === 'customer_ledger'): ?>
+        <h3 class="account-ledger-section-title" id="account-ledger-history-title">Transaction History</h3>
+    <?php endif; ?>
+    <div class="dense-table-wrap receivable-aging-detail-section" id="ledger-detail-section"<?= $selectedReport === 'customer_ledger' ? ' role="region" tabindex="0" aria-labelledby="account-ledger-history-title"' : '' ?>>
         <table class="dense-table<?= $selectedReport === 'reminder_hub' ? ' reminder-hub-table' : '' ?><?= in_array($selectedReport, $customerLedgerReports, true) ? ' customer-ledger-table' : '' ?><?= $selectedReport === 'customer_ledger' ? ' account-ledger-detail-table' : '' ?><?= $selectedReport === 'customer_advance_ledger' ? ' customer-advance-ledger-table' : '' ?><?= $selectedReport === 'expense_register' ? ' expense-register-table' : '' ?><?= in_array($selectedReport, ['prepaid_supplier_ledger', 'supplier_prepaid_payments'], true) ? ' supplier-prepaid-report-table' : '' ?><?= $selectedReport === 'prepaid_supplier_ledger' ? ' supplier-advance-ledger-table' : '' ?><?= $selectedReport === 'supplier_all_payments' ? ' supplier-all-payments-table' : '' ?><?= $showTraceColumn ? ' supplier-ledger-trace-table' : '' ?>">
             <thead>
                 <tr>
@@ -3182,6 +3310,8 @@ if ($selectedReport === 'receivable_aging') {
                                     <?php if ((string) ($row['booking_reference'] ?? '') !== ''): ?>
                                         <small class="cash-bank-booking-ref">Booking: <?php if ((string) ($row['booking_reference_href'] ?? '') !== ''): ?><a class="report-booking-link" href="<?= e((string) $row['booking_reference_href']) ?>" target="_blank" rel="noopener"><?= e((string) $row['booking_reference']) ?></a><?php else: ?><?= e((string) $row['booking_reference']) ?><?php endif; ?></small>
                                     <?php endif; ?>
+                                <?php elseif ($selectedReport === 'customer_ledger' && $columnKey === 'balance_amount' && $cellHref === '' && $displayCellValue !== ''): ?>
+                                    <span class="account-ledger-balance<?= str_ends_with($displayCellValue, ' Dr') ? ' account-ledger-balance--debit' : (str_ends_with($displayCellValue, ' Cr') ? ' account-ledger-balance--credit' : '') ?>"><?= e($displayCellValue) ?></span>
                                 <?php elseif ($cellHref !== ''): ?>
                                     <a class="report-booking-link" href="<?= e($cellHref) ?>">
                                         <?= e($displayCellValue) ?>
@@ -3680,12 +3810,18 @@ if ($selectedReport === 'receivable_aging') {
 
             const openWideView = function () {
                 panel.classList.add('is-expanded');
+                if (openButton.hasAttribute('aria-expanded')) {
+                    openButton.setAttribute('aria-expanded', 'true');
+                }
                 document.body.style.overflow = 'hidden';
                 closeButton.focus();
             };
 
             const closeWideView = function () {
                 panel.classList.remove('is-expanded');
+                if (openButton.hasAttribute('aria-expanded')) {
+                    openButton.setAttribute('aria-expanded', 'false');
+                }
                 document.body.style.overflow = '';
                 openButton.focus();
             };

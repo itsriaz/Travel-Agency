@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 $salaryTablesReady = (bool) ($salaryTablesReady ?? false);
-$salaryActiveTab = in_array(($salaryActiveTab ?? 'record'), ['record', 'pay'], true) ? $salaryActiveTab : 'record';
+$salaryActiveTab = in_array(($salaryActiveTab ?? 'record'), ['record', 'pay', 'advance'], true) ? $salaryActiveTab : 'record';
 $salaryRecordRows = is_array($salaryRecordRows ?? null) ? $salaryRecordRows : [];
 $salaryPaymentRows = is_array($salaryPaymentRows ?? null) ? $salaryPaymentRows : [];
+$salaryAdvanceRows = is_array($salaryAdvanceRows ?? null) ? $salaryAdvanceRows : [];
 $salaryOpenRecordRows = is_array($salaryOpenRecordRows ?? null) ? $salaryOpenRecordRows : [];
 $salaryBranchOptions = is_array($salaryBranchOptions ?? null) ? $salaryBranchOptions : [];
 $salaryAccountOptions = is_array($salaryAccountOptions ?? null) ? $salaryAccountOptions : [];
@@ -81,7 +82,9 @@ foreach ($salaryPaymentRows as $row) {
         $salaryRunningBalances[$ledgerKey] = round(($salaryRunningBalances[$ledgerKey] ?? 0) - $creditAmount, 2);
     }
     $detailParts = [];
-    if ((float) ($row['paid_amount'] ?? 0) > 0.005) {
+    if ((int) ($row['salary_advance_id'] ?? 0) > 0) {
+        $detailParts[] = 'Salary covered by advance #' . (int) $row['salary_advance_id'];
+    } elseif ((float) ($row['paid_amount'] ?? 0) > 0.005) {
         $paymentCurrency = (string) ($row['payment_currency'] ?? $row['currency'] ?? 'PKR');
         $recordCurrency = (string) ($row['record_currency'] ?? $row['currency'] ?? 'PKR');
         $detailParts[] = 'Paid via ' . (string) (($row['payment_method_label'] ?? '') !== '' ? $row['payment_method_label'] : 'source account');
@@ -109,6 +112,7 @@ foreach ($salaryPaymentRows as $row) {
         'row_id' => (int) ($row['id'] ?? 0),
         'salary_record_id' => (int) ($row['salary_record_id'] ?? 0),
         'salary_payment_id' => (int) ($row['id'] ?? 0),
+        'salary_advance_id' => (int) ($row['salary_advance_id'] ?? 0),
         'sort_date' => (string) ($row['payment_date'] ?? ''),
         'display_date' => (string) ($row['payment_date'] ?? ''),
         'employee_name' => (string) ($row['employee_name'] ?? 'Employee'),
@@ -117,9 +121,9 @@ foreach ($salaryPaymentRows as $row) {
         'branch_name' => $salaryCompactBranchName((string) (($row['record_branch_name'] ?? '') !== '' ? $row['record_branch_name'] : ($row['payment_branch_name'] ?? ''))),
         'currency' => (string) ($row['currency'] ?? 'PKR'),
         'payment_currency' => (string) ($row['payment_currency'] ?? $row['currency'] ?? 'PKR'),
-        'entry_type' => ((float) ($row['paid_amount'] ?? 0) > 0.005 && (float) ($row['deduction_amount'] ?? 0) > 0.005)
+        'entry_type' => (int) ($row['salary_advance_id'] ?? 0) > 0 ? 'Salary Covered by Advance' : (((float) ($row['paid_amount'] ?? 0) > 0.005 && (float) ($row['deduction_amount'] ?? 0) > 0.005)
             ? 'Payment + Deduction'
-            : (((float) ($row['deduction_amount'] ?? 0) > 0.005) ? 'Deduction / Penalty' : 'Salary Paid'),
+            : (((float) ($row['deduction_amount'] ?? 0) > 0.005) ? 'Deduction / Penalty' : 'Salary Paid')),
         'basic_salary_amount' => 0.0,
         'bonus_amount' => 0.0,
         'customer_penalty_profit_amount' => 0.0,
@@ -161,6 +165,9 @@ foreach ($salaryRecordLedgerRows as $row) {
     $matchedPaymentRow = null;
     foreach ($salaryPaymentLedgerRows as $paymentRow) {
         if ((bool) ($paymentRow['is_void'] ?? false)) {
+            continue;
+        }
+        if ((int) ($paymentRow['salary_advance_id'] ?? 0) > 0) {
             continue;
         }
         if ((int) ($paymentRow['salary_record_id'] ?? 0) !== (int) ($row['salary_record_id'] ?? 0)) {
@@ -242,105 +249,120 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
 ?>
 <style>
     .salary-page-head {
-        position: relative;
-        overflow: hidden;
-        background:
-            radial-gradient(circle at top left, rgba(86, 161, 213, 0.28), transparent 42%),
-            linear-gradient(135deg, #0c3d63, #155784 58%, #1f709b);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 16px;
+        background: linear-gradient(105deg, #222e8b, #214ac5 58%, #08677d);
         color: #fff;
-        border-radius: 24px;
-        padding: 1.5rem 1.75rem;
-        box-shadow: 0 24px 50px rgba(11, 55, 88, 0.18);
-        margin-bottom: 1rem;
-    }
-    .salary-page-head::after {
-        content: "";
-        position: absolute;
-        inset: auto -70px -80px auto;
-        width: 220px;
-        height: 220px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        transform: rotate(18deg);
+        border: 1px solid #283f9b;
+        border-radius: 12px;
+        padding: 10px 14px;
+        box-shadow: 0 5px 14px rgba(34, 46, 139, 0.18);
+        margin-bottom: 10px;
     }
     .salary-page-head h1 {
         margin: 0;
-        font-size: 2rem;
+        font-size: 20px;
         font-weight: 800;
-        letter-spacing: -0.02em;
+        line-height: 1.2;
     }
     .salary-page-head p {
-        margin: 0.45rem 0 0;
-        max-width: 68rem;
-        color: rgba(255, 255, 255, 0.88);
+        grid-column: 1;
+        margin: 0;
+        color: #eff4ff;
+        font-size: 12px;
     }
     .salary-page-head .page-actions {
-        display: flex;
-        gap: 0.75rem;
-        flex-wrap: wrap;
-        margin-top: 1rem;
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        gap: 6px;
     }
     .salary-page-head .btn {
-        border-color: rgba(255, 255, 255, 0.28);
-        color: #fff;
-        background: rgba(255, 255, 255, 0.12);
+        min-height: 30px;
+        padding: 5px 10px;
+        border-color: #acbde0;
+        background: #fff;
+        color: #2a4278;
+        font-size: 11px;
+    }
+    .salary-page-head .btn:hover {
+        border-color: #6f8add;
+        background: #e9efff;
     }
     .salary-page-head .btn.btn-primary {
-        background: #fff;
-        color: #155784;
-        border-color: #fff;
+        border-color: #8bd5c4;
+        background: #08796b;
+        color: #fff;
+    }
+    .salary-page-head .btn.btn-primary:hover {
+        background: #066357;
+    }
+    .salary-page-head .btn:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
     }
     .salary-stat-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.9rem;
-        margin-bottom: 1rem;
+        gap: 8px;
+        margin-bottom: 10px;
     }
     .salary-stat-card {
+        --salary-card-accent: #214ac5;
+        --salary-card-tint: #e6edff;
         position: relative;
         overflow: hidden;
-        border: 1px solid rgba(25, 84, 126, 0.12);
-        border-radius: 20px;
-        background: linear-gradient(180deg, #ffffff, #f4f9fd);
-        padding: 1rem 1.05rem;
-        box-shadow: 0 14px 30px rgba(17, 57, 90, 0.08);
+        border: 1px solid #c2d0f0;
+        border-radius: 10px;
+        background: linear-gradient(120deg, var(--salary-card-tint), #fff 78%);
+        padding: 9px 12px 8px;
+        box-shadow: 0 4px 12px rgba(16, 30, 44, 0.05);
     }
     .salary-stat-card::before {
         content: "";
         position: absolute;
-        inset: 0 auto 0 0;
-        width: 5px;
-        background: linear-gradient(180deg, #2a87c9, #1d5b8f);
+        inset: 0 0 auto;
+        height: 3px;
+        background: var(--salary-card-accent);
+    }
+    .salary-stat-card:nth-child(2n) {
+        --salary-card-accent: #08796b;
+        --salary-card-tint: #daf5ed;
     }
     .salary-stat-card strong {
         display: block;
-        margin-top: 0.45rem;
-        color: #123b5d;
-        font-size: 1.08rem;
-        line-height: 1.35;
+        margin-top: 4px;
+        color: #0f2740;
+        font-size: 18px;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
     }
     .salary-stat-card span {
-        color: #5f7990;
-        font-size: 0.8rem;
+        color: #30456e;
+        font-size: 10px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.05em;
     }
     .salary-panel {
-        border: 1px solid rgba(28, 90, 135, 0.12);
-        border-radius: 24px;
-        background: linear-gradient(180deg, #ffffff, #f8fbfe);
-        box-shadow: 0 18px 40px rgba(12, 54, 86, 0.08);
+        min-width: 0;
+        border: 1px solid #c2d0f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(34, 46, 139, 0.07);
         overflow: hidden;
     }
     .salary-panel__header {
-        padding: 1rem 1.2rem 0.85rem;
-        border-bottom: 1px solid rgba(28, 90, 135, 0.09);
+        margin: 10px 10px 0;
+        padding: 7px 10px;
+        border-radius: 6px;
+        background: #e6edff;
     }
     .salary-panel__header h2 {
         margin: 0;
-        font-size: 1.2rem;
-        color: #123b5d;
+        font-size: 14px;
+        color: #223d99;
     }
     .salary-panel__header p {
         margin: 0.35rem 0 0;
@@ -348,26 +370,27 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
         font-size: 0.92rem;
     }
     .salary-panel__body {
-        padding: 1rem 1.15rem 1.2rem;
+        padding: 10px;
     }
     .salary-workflow-form {
-        border: 1px solid #d7e7f3;
-        border-radius: 20px;
-        background:
-            radial-gradient(circle at top right, rgba(73, 146, 201, 0.08), transparent 32%),
-            linear-gradient(180deg, #ffffff, #f7fbfe);
-        padding: 1.05rem 1.05rem 1.15rem;
-        box-shadow: 0 14px 26px rgba(14, 57, 90, 0.06);
+        min-width: 0;
+        border: 1px solid #d6e0f5;
+        border-radius: 8px;
+        background: #fff;
+        padding: 12px;
+    }
+    .salary-workflow-form + .salary-workflow-form {
+        margin-top: 10px;
     }
     .salary-workflow-form h3 {
         margin: 0 0 0.3rem;
-        color: #123b5d;
-        font-size: 1.05rem;
+        color: #223d99;
+        font-size: 14px;
     }
     .salary-workflow-form p {
-        margin: 0 0 0.95rem;
-        color: #69839a;
-        font-size: 0.9rem;
+        margin: 0 0 10px;
+        color: #465d79;
+        font-size: 12px;
     }
     .salary-mapping-grid {
         display: grid;
@@ -532,7 +555,7 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
     .salary-form-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.85rem;
+        gap: 8px 12px;
     }
     .salary-form-grid--triple {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -735,45 +758,51 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
     .salary-field {
         display: flex;
         flex-direction: column;
-        gap: 0.35rem;
+        gap: 4px;
+        min-width: 0;
     }
     .salary-field--full {
         grid-column: 1 / -1;
     }
+    .salary-field--wide {
+        grid-column: span var(--salary-field-columns, 2);
+    }
     .salary-field span {
-        color: #204d73;
-        font-size: 0.79rem;
+        color: #30456e;
+        font-size: 11px;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.07em;
+        letter-spacing: 0.035em;
     }
     .salary-field input,
     .salary-field select,
     .salary-field textarea {
         width: 100%;
-        border: 1px solid #b9d1e4;
-        border-radius: 14px;
-        padding: 0.78rem 0.88rem;
-        color: #183f61;
-        background: linear-gradient(180deg, #ffffff, #fbfdff);
-        box-sizing: border-box;
-        box-shadow: inset 0 1px 1px rgba(255,255,255,0.9);
-        transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-    }
-    .salary-field input:focus,
-    .salary-field select:focus,
-    .salary-field textarea:focus {
-        outline: none;
-        border-color: #5a9ad0;
-        box-shadow: 0 0 0 3px rgba(90, 154, 208, 0.16);
+        min-width: 0;
+        min-height: 34px;
+        border: 1px solid #aebfdf;
+        border-radius: 6px;
+        padding: 5px 9px;
+        color: #172c40;
         background: #fff;
     }
+    .salary-field :is(input[type="number"]:not([readonly]), select[name="currency"], select[name="payment_currency"]) {
+        border-color: #8ba2e3;
+        background: #edf2ff;
+        color: #223d99;
+        font-variant-numeric: tabular-nums;
+    }
+    .salary-panel :is(a, button, input, select, textarea, summary):focus-visible {
+        outline: 2px solid #2855d6;
+        outline-offset: 1px;
+        box-shadow: none;
+    }
     .salary-field textarea {
-        min-height: 108px;
+        min-height: 62px;
         resize: vertical;
     }
     .salary-field input[readonly] {
-        background: linear-gradient(180deg, #f6fbff, #edf6fd);
+        background: #f0f3f8;
         color: #335b7a;
         cursor: default;
     }
@@ -781,10 +810,10 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
         justify-content: flex-end;
     }
     .salary-field--action .btn {
-        min-height: 48px;
+        min-height: 34px;
         width: 100%;
         justify-content: center;
-        border-radius: 14px;
+        border-radius: 6px;
     }
     .salary-form-note {
         margin: 0.85rem 0 1rem;
@@ -797,13 +826,20 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
     }
     .salary-form-actions {
         display: flex;
-        gap: 0.7rem;
+        gap: 8px;
         flex-wrap: wrap;
-        margin-top: 1rem;
+        margin-top: 10px;
     }
     .salary-form-actions .btn {
-        min-width: 160px;
         justify-content: center;
+    }
+    .salary-panel .btn-primary:not(:disabled) {
+        border-color: #08796b;
+        background: #08796b;
+    }
+    .salary-panel .btn-primary:not(:disabled):hover {
+        border-color: #066357;
+        background: #066357;
     }
     .salary-form-actions .btn.btn-secondary {
         background: #f3f8fc;
@@ -811,8 +847,23 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
         border-color: #bcd3e4;
     }
     .salary-credit-row {
-        margin-top: 0.82rem;
-        padding-top: 0.15rem;
+        margin-top: 10px;
+    }
+    .salary-settlement-summary {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.6rem;
+        margin-top: 0.95rem;
+        padding: 0.75rem;
+        border: 1px solid #9bcdbf;
+        border-radius: 8px;
+        background: #e6f6ef;
+    }
+    .salary-settlement-summary span { display: grid; gap: 0.2rem; color: #315671; font-size: 0.78rem; font-weight: 700; }
+    .salary-settlement-summary strong { color: #103650; font-size: 0.95rem; }
+    .salary-settlement-summary .is-overpaid { color: #b42318; }
+    @media (max-width: 900px) {
+        .salary-settlement-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .salary-fx-modal[hidden] {
         display: none !important;
@@ -874,6 +925,11 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
     .salary-table-wrap {
         overflow: auto;
     }
+    .salary-ledger-panel .salary-table-wrap {
+        margin: 10px;
+        border: 1px solid #c2d0f0;
+        border-radius: 8px;
+    }
     .salary-ledger-panel {
         position: relative;
     }
@@ -898,19 +954,28 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
         border-collapse: collapse;
         min-width: 1710px;
     }
+    .salary-advance-table { min-width: 1180px; }
+    .salary-advance-table th:nth-child(8),
+    .salary-advance-table td:nth-child(8) { width: 440px; min-width: 440px; white-space: normal; }
+    .salary-advance-action { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; }
+    .salary-advance-action select { width: 185px; min-width: 0; }
+    .salary-advance-action input { width: 115px; min-width: 0; }
+    .salary-advance-action input[name="void_reason"] { width: 306px; }
+    .salary-advance-action input[name="correction_reason"] { width: 240px; }
+    .salary-advance-edit summary { cursor: pointer; margin-bottom: 0.4rem; }
     .salary-table th,
     .salary-table td {
-        padding: 0.78rem 0.62rem;
+        padding: 7px 9px;
         border-bottom: 1px solid #dbe8f2;
         text-align: left;
         vertical-align: top;
     }
     .salary-table thead th {
-        color: #31597a;
-        font-size: 0.78rem;
+        color: #263e7e;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
-        background: #eef5fb;
+        letter-spacing: 0.05em;
+        background: #e6edff;
         white-space: nowrap;
     }
     .salary-table thead th.salary-table__stacked {
@@ -919,6 +984,9 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
     }
     .salary-table tbody tr:nth-child(even) {
         background: rgba(238, 245, 251, 0.48);
+    }
+    .salary-table tbody tr:hover {
+        background: #edf2ff;
     }
     .salary-table th:nth-child(1),
     .salary-table td:nth-child(1) {
@@ -972,6 +1040,26 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
         white-space: normal;
         line-height: 1.45;
         word-break: normal;
+    }
+    .salary-ledger-panel .salary-table {
+        min-width: 1220px;
+    }
+    .salary-ledger-panel .salary-table :is(th, td):nth-child(n+6):nth-child(-n+12) {
+        min-width: 76px;
+        width: auto;
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .salary-ledger-panel .salary-table :is(th, td):nth-child(13) {
+        min-width: 170px;
+        width: auto;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .salary-ledger-panel .salary-table :is(th, td):nth-child(14) {
+        min-width: 92px;
+        width: 92px;
     }
     .salary-table__actions {
         display: flex;
@@ -1040,6 +1128,7 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
     }
     .salary-ledger-panel.is-expanded .salary-table-wrap {
         flex: 1 1 auto;
+        min-height: 0;
     }
     .salary-ledger-panel.is-expanded .salary-ledger-close {
         display: inline-flex;
@@ -1048,12 +1137,24 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
         display: none;
     }
     @media (max-width: 1180px) {
+        .salary-page-head {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .salary-page-head .page-actions {
+            grid-column: 1;
+            grid-row: auto;
+            margin-top: 4px;
+        }
         .salary-stat-grid,
-        .salary-mapping-grid,
-        .salary-form-grid,
         .salary-form-grid--triple,
         .salary-form-grid--quad {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .salary-mapping-grid {
             grid-template-columns: 1fr;
+        }
+        .salary-field--wide {
+            grid-column: 1 / -1;
         }
         .salary-account-flow {
             grid-template-columns: 58px minmax(0, 1fr);
@@ -1063,15 +1164,29 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
             flex-basis: 110px;
         }
     }
+    @media (max-width: 1100px) {
+        .admin-page-shell .main-grid:has(> .content-panel > .salary-page-head) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    @media (max-width: 620px) {
+        .salary-form-grid,
+        .salary-form-grid--triple,
+        .salary-form-grid--quad {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
 </style>
 
 <section class="salary-page-head">
     <h1>Salary</h1>
-    <p>Record monthly salary against an account holder, then settle it through salary payment and deduction credits. Enter any bonus manually after reviewing the sales snapshot.</p>
+    <p>Record monthly salary, pay an employee in advance, or settle an open salary. Enter any bonus manually after reviewing the sales snapshot.</p>
     <div class="page-actions">
         <a class="btn <?= $salaryActiveTab === 'record' ? 'btn-primary' : '' ?>" href="<?= e(url('/salaries?tab=record')) ?>">Record Salary</a>
         <a class="btn <?= $salaryActiveTab === 'pay' ? 'btn-primary' : '' ?>" href="<?= e(url('/salaries?tab=pay')) ?>">Pay Salary</a>
+        <a class="btn <?= $salaryActiveTab === 'advance' ? 'btn-primary' : '' ?>" href="<?= e(url('/salaries?tab=advance')) ?>">Salary Advances</a>
         <a class="btn" href="<?= e(url('/reports?report=salary_report')) ?>">Open Reports</a>
+        <a class="btn" href="<?= e(url('/reports?report=salary_advance_report')) ?>">Advance Report</a>
     </div>
 </section>
 
@@ -1196,14 +1311,80 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                         </div>
                     </form>
                 </div>
+            <?php elseif ($salaryActiveTab === 'advance'): ?>
+                <div class="salary-workflow-form">
+                    <h3>Pay Salary Advance</h3>
+                    <p>Record money actually paid before the salary is due. It remains available for this employee in the same branch and currency until you choose a salary to settle.</p>
+                    <form method="post" action="<?= e(url('/salaries/advance')) ?>">
+                        <?= \App\Helpers\Csrf::input() ?>
+                        <div class="salary-form-grid salary-form-grid--quad">
+                            <label class="salary-field"><span>Branch</span><select name="branch_id" required><option value="">Select branch</option><?php foreach ($salaryBranchOptions as $option): ?><option value="<?= e((string) $option['value']) ?>"><?= e((string) $option['label']) ?></option><?php endforeach; ?></select></label>
+                            <label class="salary-field"><span>Employee Account</span><select name="business_source_id" required><option value="">Select employee</option><?php foreach ($salaryAccountOptions as $option): ?><option value="<?= e((string) $option['value']) ?>"><?= e((string) $option['label']) ?></option><?php endforeach; ?></select></label>
+                            <label class="salary-field"><span>Date Paid</span><input type="date" name="advance_date" value="<?= e($today) ?>" required></label>
+                            <label class="salary-field"><span>Currency</span><select name="currency" required><?php foreach ($salaryCurrencyOptions as $option): ?><option value="<?= e((string) $option['value']) ?>"><?= e((string) $option['label']) ?></option><?php endforeach; ?></select></label>
+                            <label class="salary-field"><span>Amount Paid</span><input type="number" name="amount" min="1" step="1" required></label>
+                            <label class="salary-field"><span>Method</span><select name="payment_method" required><option value="">Select method</option><?php foreach ($salaryPaymentMethodOptions as $option): ?><option value="<?= e((string) $option['value']) ?>"><?= e((string) $option['label']) ?></option><?php endforeach; ?></select></label>
+                            <label class="salary-field"><span>Paid From</span><select name="treasury_account_id" required><option value="">Select cash / bank</option><?php foreach ($salaryTreasuryAccountOptions as $option): ?><option value="<?= e((string) $option['value']) ?>"><?= e((string) $option['label']) ?></option><?php endforeach; ?></select></label>
+                            <label class="salary-field"><span>Reference</span><input type="text" name="reference_number" maxlength="120"></label>
+                            <label class="salary-field" style="grid-column:1/-1"><span>Remarks</span><input type="text" name="remarks"></label>
+                        </div>
+                        <div class="salary-form-actions"><button class="btn btn-primary" type="submit">Record Advance Payment</button></div>
+                    </form>
+                </div>
+                <div class="salary-workflow-form">
+                    <h3>Recorded Advances</h3>
+                    <p>Review what was paid early and what remains. Correct the original payment here; choose how much to put toward salary on the Pay Salary tab.</p>
+                    <?php if ($salaryAdvanceRows === []): ?>
+                        <p>No salary advances have been recorded.</p>
+                    <?php else: ?>
+                        <div class="salary-table-wrap">
+                            <table class="salary-table salary-advance-table">
+                                <thead><tr><th>Date</th><th>Employee</th><th>Branch</th><th>Advance Paid</th><th>Salary Covered by Advance</th><th>Advance Remaining</th><th>Paid From</th><th>Action</th></tr></thead>
+                                <tbody>
+                                <?php foreach ($salaryAdvanceRows as $advance): ?>
+                                    <tr>
+                                        <td><?= e(date('d/m/Y', strtotime((string) $advance['advance_date']))) ?></td>
+                                        <td><?= e((string) $advance['employee_name']) ?></td>
+                                        <td><?= e($salaryCompactBranchName((string) $advance['branch_name'])) ?></td>
+                                        <td><?= e((string) $advance['currency'] . ' ' . number_format((float) $advance['amount'], 0)) ?></td>
+                                        <td><?= e(number_format((float) $advance['used_amount'], 0)) ?></td>
+                                        <td><?= e((string) $advance['status'] === 'void' ? 'Voided' : number_format((float) $advance['available_amount'], 0)) ?></td>
+                                        <td><?= e((string) $advance['treasury_account_name']) ?></td>
+                                        <td>
+                                            <?php if ((string) $advance['status'] === 'posted'): ?>
+                                                <details class="salary-advance-edit">
+                                                    <summary>Edit paid amount</summary>
+                                                    <form method="post" action="<?= e(url('/salaries/advance/correct')) ?>" class="salary-advance-action">
+                                                        <?= \App\Helpers\Csrf::input() ?>
+                                                        <input type="hidden" name="advance_id" value="<?= e((string) $advance['id']) ?>">
+                                                        <input type="number" name="amount" min="1" step="1" required value="<?= e((string) round((float) $advance['amount'])) ?>" aria-label="Corrected advance paid amount">
+                                                        <input type="text" name="correction_reason" required minlength="5" maxlength="500" placeholder="Reason for correction" aria-label="Reason for advance correction">
+                                                        <button class="btn btn-primary btn-sm" type="submit">Save</button>
+                                                    </form>
+                                                </details>
+                                                <form method="post" action="<?= e(url('/salaries/advance/void')) ?>" class="salary-advance-action" onsubmit="return window.confirm('Void this advance and reopen salaries it covered?');">
+                                                    <?= \App\Helpers\Csrf::input() ?>
+                                                    <input type="hidden" name="advance_id" value="<?= e((string) $advance['id']) ?>">
+                                                    <input type="text" name="void_reason" required minlength="5" maxlength="500" placeholder="Reason to void" aria-label="Reason to void advance">
+                                                    <button class="btn btn-danger btn-sm" type="submit">Void</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
             <?php else: ?>
                 <?php
                 $isEditingSalaryPayment = is_array($salaryEditingPayment);
                 $paymentFormAction = $isEditingSalaryPayment ? url('/salaries/pay/update') : url('/salaries/pay');
-                $paymentFormTitle = $isEditingSalaryPayment ? 'Edit Salary Credit' : 'Record Salary Credit';
+                $paymentFormTitle = $isEditingSalaryPayment ? 'Edit Salary Payment' : 'Pay Salary';
                 $paymentFormSummary = $isEditingSalaryPayment
                     ? 'Correct branch, salary record, payment date, paid amount, deduction, source account, method, reference, and remarks from the saved salary credit.'
-                    : 'Salary paid and employee penalty both reduce the employee balance, so both are recorded here as credit movements.';
+                    : 'Choose the advance and any penalty first, then enter the cash or bank amount actually paid.';
                 $salaryRecordSelectRows = $isEditingSalaryPayment ? $salaryRecordRows : $salaryOpenRecordRows;
                 ?>
                 <?php if ($isEditingSalaryPayment && is_array($salaryEditingRecord)): ?>
@@ -1268,11 +1449,11 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                                 <div class="salary-performance-empty" data-salary-performance-empty>Select an employee to view linked sales-account performance.</div>
                             </div>
                             <div class="salary-form-grid salary-form-grid--quad" style="margin-top:0.8rem;">
-                                <label class="salary-field salary-field--full" style="grid-column: 1 / span 2;">
+                                <label class="salary-field salary-field--wide">
                                     <span>Notes</span>
                                     <input type="text" name="notes" value="<?= e((string) ($salaryEditingRecord['notes'] ?? '')) ?>" placeholder="Optional salary notes, targets, or month remarks">
                                 </label>
-                                <label class="salary-field salary-field--full" style="grid-column: 3 / span 2;">
+                                <label class="salary-field salary-field--wide">
                                     <span>Void Reason</span>
                                     <input type="text" name="void_reason" value="" maxlength="500" placeholder="Why this salary record should be voided">
                                 </label>
@@ -1287,7 +1468,7 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                 <div class="salary-workflow-form">
                     <h3><?= e($paymentFormTitle) ?></h3>
                     <p><?= e($paymentFormSummary) ?></p>
-                    <form method="post" action="<?= e($paymentFormAction) ?>" id="salary-credit-form" data-salary-payment-form>
+                    <form method="post" action="<?= e($paymentFormAction) ?>" id="salary-credit-form" data-salary-payment-form data-edit-record-id="<?= e((string) ($salaryEditingPayment['salary_record_id'] ?? 0)) ?>" data-edit-credit="<?= e((string) ((float) ($salaryEditingPayment['salary_paid_amount'] ?? 0) + (float) ($salaryEditingPayment['deduction_amount'] ?? 0))) ?>">
                         <?= \App\Helpers\Csrf::input() ?>
                         <?php if ($isEditingSalaryPayment): ?>
                             <input type="hidden" name="salary_payment_id" value="<?= e((string) ($salaryEditingPayment['id'] ?? 0)) ?>">
@@ -1300,6 +1481,7 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                                     <?php foreach ($salaryRecordSelectRows as $row): ?>
                                         <option
                                             value="<?= e((string) ($row['id'] ?? '')) ?>"
+                                            data-salary-outstanding="<?= e((string) ($row['outstanding_amount'] ?? 0)) ?>"
                                             data-salary-currency="<?= e((string) ($row['currency'] ?? 'PKR')) ?>"
                                             data-salary-branch="<?= e((string) ($row['branch_id'] ?? '')) ?>"
                                             data-account-id="<?= e((string) ($row['business_source_id'] ?? 0)) ?>"
@@ -1319,26 +1501,47 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                                 <input type="date" name="payment_date" value="<?= e((string) ($salaryEditingPayment['payment_date'] ?? $today)) ?>" required>
                             </label>
                             <label class="salary-field">
+                                <span>Salary Due</span>
+                                <input type="text" value="Select a salary" readonly data-salary-due>
+                            </label>
+                            <?php if (! $isEditingSalaryPayment): ?>
+                                <label class="salary-field">
+                                    <span>Advance Remaining</span>
+                                    <input type="text" value="Select a salary" readonly data-salary-advance-available>
+                                </label>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (! $isEditingSalaryPayment): ?>
+                            <?php foreach ($salaryAdvanceRows as $advance): ?>
+                                <?php if ((string) $advance['status'] === 'posted' && (float) $advance['available_amount'] > 0.005): ?>
+                                    <span hidden data-salary-advance-source data-employee="<?= e((string) $advance['business_source_id']) ?>" data-branch="<?= e((string) $advance['branch_id']) ?>" data-currency="<?= e((string) $advance['currency']) ?>" data-date="<?= e((string) $advance['advance_date']) ?>" data-available="<?= e((string) $advance['available_amount']) ?>"></span>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                        <div class="salary-form-grid salary-form-grid--quad salary-credit-row">
+                            <?php if (! $isEditingSalaryPayment): ?>
+                                <label class="salary-field">
+                                    <span>Advance Toward This Salary</span>
+                                    <input type="number" name="advance_amount" min="0" step="1" value="0" data-salary-advance-amount>
+                                </label>
+                            <?php endif; ?>
+                            <label class="salary-field">
+                                <span>Salary Deduction / Penalty</span>
+                                <input type="number" step="0.01" min="0" name="deduction_amount" value="<?= e((string) ($salaryEditingPayment['deduction_amount'] ?? '0.00')) ?>" data-clear-zero-on-focus>
+                            </label>
+                            <label class="salary-field salary-field--wide" style="--salary-field-columns: <?= $isEditingSalaryPayment ? '3' : '2' ?>;">
+                                <span>Deduction Reason</span>
+                                <input type="text" name="deduction_reason" maxlength="255" value="<?= e((string) ($salaryEditingPayment['deduction_reason'] ?? '')) ?>" placeholder="Reason if salary was reduced">
+                            </label>
+                        </div>
+                        <div class="salary-form-grid salary-form-grid--quad salary-credit-row">
+                            <label class="salary-field">
                                 <span>Payment Currency</span>
                                 <select name="payment_currency" data-salary-payment-currency data-explicit-currency="<?= $isEditingSalaryPayment ? '1' : '0' ?>">
                                     <?php foreach ($salaryCurrencyOptions as $option): ?>
                                         <option value="<?= e((string) ($option['value'] ?? '')) ?>" <?= (string) ($option['value'] ?? '') === (string) ($salaryEditingPayment['payment_currency'] ?? '') ? 'selected' : '' ?>><?= e((string) ($option['label'] ?? '')) ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                            </label>
-                            <label class="salary-field">
-                                <span>Cash / Bank Paid</span>
-                                <input type="number" step="0.01" min="0" name="paid_amount" value="<?= e((string) ($salaryEditingPayment['paid_amount'] ?? '0.00')) ?>" data-clear-zero-on-focus>
-                            </label>
-                        </div>
-                        <div class="salary-form-grid salary-form-grid--quad salary-credit-row">
-                            <label class="salary-field">
-                                <span>Salary Deduction / Penalty</span>
-                                <input type="number" step="0.01" min="0" name="deduction_amount" value="<?= e((string) ($salaryEditingPayment['deduction_amount'] ?? '0.00')) ?>" data-clear-zero-on-focus>
-                            </label>
-                            <label class="salary-field">
-                                <span>Deduction Reason</span>
-                                <input type="text" name="deduction_reason" maxlength="255" value="<?= e((string) ($salaryEditingPayment['deduction_reason'] ?? '')) ?>" placeholder="Reason if salary was reduced">
                             </label>
                             <label class="salary-field">
                                 <span>Payment Method</span>
@@ -1360,13 +1563,24 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                                     <?php endforeach; ?>
                                 </select>
                             </label>
+                            <label class="salary-field">
+                                <span>Cash / Bank Paid</span>
+                                <input type="number" step="0.01" min="0" name="paid_amount" value="<?= e((string) ($salaryEditingPayment['paid_amount'] ?? '0.00')) ?>" data-clear-zero-on-focus>
+                            </label>
+                        </div>
+                        <div class="salary-settlement-summary" aria-live="polite">
+                            <span>Salary Due <strong data-salary-summary-due>—</strong></span>
+                            <span>Advance <strong data-salary-summary-advance>—</strong></span>
+                            <span>Penalty <strong data-salary-summary-deduction>—</strong></span>
+                            <span>Cash / Bank <strong data-salary-summary-cash>—</strong></span>
+                            <span>Still Due <strong data-salary-summary-remaining>—</strong></span>
                         </div>
                         <div class="salary-form-grid salary-form-grid--quad salary-credit-row">
                             <label class="salary-field">
                                 <span>Reference</span>
                                 <input type="text" name="reference_number" maxlength="120" value="<?= e((string) ($salaryEditingPayment['reference_number'] ?? '')) ?>" placeholder="Cheque / transfer / note reference">
                             </label>
-                            <label class="salary-field salary-field--full" style="grid-column: span 3;">
+                            <label class="salary-field salary-field--wide" style="--salary-field-columns: 3;">
                                 <span>Remarks</span>
                                 <input type="text" name="remarks" maxlength="4000" value="<?= e((string) ($salaryEditingPayment['remarks'] ?? '')) ?>" placeholder="Optional payment or deduction remarks">
                             </label>
@@ -1493,6 +1707,14 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                                             <a class="btn btn-sm btn-primary" href="<?= e(url('/salaries?tab=record&edit_record_id=' . (int) ($row['row_id'] ?? 0))) ?>">Edit</a>
                                         <?php elseif (strtolower(str_replace(' ', '_', (string) ($row['status'] ?? 'posted'))) === 'void'): ?>
                                             <span class="salary-table__void-note">Voided</span>
+                                        <?php elseif ((int) ($row['salary_advance_id'] ?? 0) > 0): ?>
+                                            <form method="post" action="<?= e(url('/salaries/pay/void')) ?>" onsubmit="return window.confirm('Reverse this salary advance allocation?');">
+                                                <?= \App\Helpers\Csrf::input() ?>
+                                                <input type="hidden" name="salary_payment_id" value="<?= e((string) $row['salary_payment_id']) ?>">
+                                                <input type="hidden" name="salary_record_id" value="<?= e((string) $row['salary_record_id']) ?>">
+                                                <input type="hidden" name="void_reason" value="Salary advance allocation reversed">
+                                                <button class="btn btn-sm btn-danger" type="submit">Reverse</button>
+                                            </form>
                                         <?php else: ?>
                                             <a class="btn btn-sm btn-primary" href="<?= e(url('/salaries?tab=pay&edit_payment_id=' . (int) ($row['row_id'] ?? 0))) ?>">Edit</a>
                                         <?php endif; ?>
@@ -1716,6 +1938,18 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
             });
 
             var salaryRecordSelect = document.querySelector('[data-salary-record-select]');
+            var advanceAmountInput = document.querySelector('[data-salary-advance-amount]');
+            var advanceAvailableInput = document.querySelector('[data-salary-advance-available]');
+            var salaryDueInput = document.querySelector('[data-salary-due]');
+            var salaryCreditForm = document.getElementById('salary-credit-form');
+            var salaryDeductionInput = salaryCreditForm ? salaryCreditForm.querySelector('input[name="deduction_amount"]') : null;
+            var summaryDue = document.querySelector('[data-salary-summary-due]');
+            var summaryAdvance = document.querySelector('[data-salary-summary-advance]');
+            var summaryDeduction = document.querySelector('[data-salary-summary-deduction]');
+            var summaryCash = document.querySelector('[data-salary-summary-cash]');
+            var summaryRemaining = document.querySelector('[data-salary-summary-remaining]');
+            var salaryPaymentDateInput = document.querySelector('#salary-credit-form input[name="payment_date"]');
+            var advanceSources = document.querySelectorAll('[data-salary-advance-source]');
             var treasurySelect = document.querySelector('[data-salary-treasury-select]');
             var paymentCurrencySelect = document.querySelector('[data-salary-payment-currency]');
             var salaryFxInput = document.querySelector('[data-salary-fx-input]');
@@ -1729,6 +1963,88 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
             var salaryFxPaidAmount = document.querySelector('[data-salary-fx-paid-amount]');
             var salaryFxPreview = document.querySelector('[data-salary-fx-preview]');
             var paymentCurrencyTouched = false;
+
+            var refreshSalaryAdvance = function (prefill) {
+                if (!salaryRecordSelect || !advanceAmountInput || !advanceAvailableInput) {
+                    return;
+                }
+                var option = salaryRecordSelect.options[salaryRecordSelect.selectedIndex];
+                if (!option || !option.value) {
+                    advanceAvailableInput.value = 'Select a salary';
+                    advanceAmountInput.value = '0';
+                    return;
+                }
+                var employee = option.getAttribute('data-account-id') || '';
+                var branch = option.getAttribute('data-salary-branch') || '';
+                var currency = option.getAttribute('data-salary-currency') || '';
+                var due = parseFloat(option.getAttribute('data-salary-outstanding') || '0') || 0;
+                var paymentDate = salaryPaymentDateInput ? salaryPaymentDateInput.value : '';
+                var available = 0;
+                Array.prototype.forEach.call(advanceSources, function (source) {
+                    if (source.getAttribute('data-employee') === employee && source.getAttribute('data-branch') === branch
+                        && source.getAttribute('data-currency') === currency && source.getAttribute('data-date') <= paymentDate) {
+                        available += parseFloat(source.getAttribute('data-available') || '0') || 0;
+                    }
+                });
+                available = Math.round(available * 100) / 100;
+                advanceAvailableInput.value = currency + ' ' + available.toFixed(2);
+                advanceAmountInput.max = Math.floor(Math.min(available, due)).toString();
+                if (prefill) {
+                    advanceAmountInput.value = Math.floor(Math.min(available, due)).toString();
+                }
+            };
+
+            var renderSalarySettlement = function () {
+                if (!salaryRecordSelect || !summaryRemaining) {
+                    return;
+                }
+                var option = salaryRecordSelect.options[salaryRecordSelect.selectedIndex];
+                if (!option || !option.value) {
+                    if (salaryDueInput) { salaryDueInput.value = 'Select a salary'; }
+                    [summaryDue, summaryAdvance, summaryDeduction, summaryCash, summaryRemaining].forEach(function (field) {
+                        if (field) { field.textContent = '—'; }
+                    });
+                    return;
+                }
+                var currency = option.getAttribute('data-salary-currency') || '';
+                var due = parseFloat(option.getAttribute('data-salary-outstanding') || '0') || 0;
+                if (salaryCreditForm && option.value === salaryCreditForm.getAttribute('data-edit-record-id')) {
+                    due += parseFloat(salaryCreditForm.getAttribute('data-edit-credit') || '0') || 0;
+                }
+                var advance = advanceAmountInput ? (parseFloat(advanceAmountInput.value || '0') || 0) : 0;
+                var deduction = salaryDeductionInput ? (parseFloat(salaryDeductionInput.value || '0') || 0) : 0;
+                var cash = salaryPaidAmountInput ? (parseFloat(salaryPaidAmountInput.value || '0') || 0) : 0;
+                var paymentCurrency = paymentCurrencySelect ? (paymentCurrencySelect.value || currency) : currency;
+                var convertedCash = cash;
+                var cashLabel = currency + ' ' + cash.toFixed(2);
+                if (cash > 0 && paymentCurrency !== currency) {
+                    var rate = salaryFxInput ? parseFloat(salaryFxInput.value || '0') : 0;
+                    if (!(rate > 0)) {
+                        cashLabel = 'Set exchange rate';
+                        convertedCash = null;
+                    } else {
+                        convertedCash = Math.round(cash * rate * 100) / 100;
+                        cashLabel = currency + ' ' + convertedCash.toFixed(2) + ' (' + paymentCurrency + ' ' + cash.toFixed(2) + ')';
+                    }
+                }
+                if (salaryDueInput) { salaryDueInput.value = currency + ' ' + due.toFixed(2); }
+                summaryDue.textContent = currency + ' ' + due.toFixed(2);
+                summaryAdvance.textContent = currency + ' ' + advance.toFixed(2);
+                summaryDeduction.textContent = currency + ' ' + deduction.toFixed(2);
+                summaryCash.textContent = cashLabel;
+                summaryRemaining.classList.remove('is-overpaid');
+                if (convertedCash === null) {
+                    summaryRemaining.textContent = 'Set exchange rate';
+                    return;
+                }
+                var remaining = Math.round((due - advance - deduction - convertedCash) * 100) / 100;
+                if (remaining < -0.005) {
+                    summaryRemaining.textContent = 'Over by ' + currency + ' ' + Math.abs(remaining).toFixed(2);
+                    summaryRemaining.classList.add('is-overpaid');
+                } else {
+                    summaryRemaining.textContent = currency + ' ' + Math.max(0, remaining).toFixed(2);
+                }
+            };
 
             var getSalaryCurrency = function () {
                 if (!salaryRecordSelect) {
@@ -1822,15 +2138,34 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
 
             if (salaryRecordSelect) {
                 salaryRecordSelect.addEventListener('change', function () {
+                    if (salaryFxInput) { salaryFxInput.value = ''; }
                     syncPaymentCurrencyToRecord();
                     filterTreasuryByCurrency();
+                    refreshSalaryAdvance(true);
+                    renderSalarySettlement();
                 });
             }
+            if (salaryPaymentDateInput) {
+                salaryPaymentDateInput.addEventListener('change', function () {
+                    refreshSalaryAdvance(true);
+                    renderSalarySettlement();
+                });
+            }
+            if (advanceAmountInput) {
+                advanceAmountInput.addEventListener('input', renderSalarySettlement);
+            }
+            if (salaryDeductionInput) {
+                salaryDeductionInput.addEventListener('input', renderSalarySettlement);
+            }
+            refreshSalaryAdvance(true);
+            renderSalarySettlement();
             if (paymentCurrencySelect) {
                 paymentCurrencySelect.addEventListener('change', function () {
                     paymentCurrencyTouched = true;
+                    if (salaryFxInput) { salaryFxInput.value = ''; }
                     filterTreasuryByCurrency();
-                    if (crossCurrencyActive()) {
+                    renderSalarySettlement();
+                    if (crossCurrencyActive() && salaryPaidAmountInput && parseFloat(salaryPaidAmountInput.value || '0') > 0) {
                         openSalaryFxModal();
                     } else if (salaryFxInput) {
                         salaryFxInput.value = '';
@@ -1840,6 +2175,13 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
             if (salaryPaidAmountInput) {
                 salaryPaidAmountInput.addEventListener('input', function () {
                     renderSalaryFxPreview();
+                    renderSalarySettlement();
+                });
+                salaryPaidAmountInput.addEventListener('blur', function () {
+                    if (crossCurrencyActive() && parseFloat(salaryPaidAmountInput.value || '0') > 0
+                        && !(parseFloat(salaryFxInput ? salaryFxInput.value : '0') > 0)) {
+                        openSalaryFxModal();
+                    }
                 });
             }
             if (salaryFxModalCancel) {
@@ -1857,6 +2199,7 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
                     }
                     salaryFxInput.value = rate.toFixed(8);
                     closeSalaryFxModal();
+                    renderSalarySettlement();
                 });
             }
             if (salaryFxModalRate) {
@@ -1871,11 +2214,12 @@ usort($salaryLedgerRows, static function (array $left, array $right): int {
             }
             syncPaymentCurrencyToRecord();
             filterTreasuryByCurrency();
+            renderSalarySettlement();
 
             var salaryCreditForm = document.getElementById('salary-credit-form');
             if (salaryCreditForm) {
                 salaryCreditForm.addEventListener('submit', function (event) {
-                    if (!crossCurrencyActive()) {
+                    if (!crossCurrencyActive() || !salaryPaidAmountInput || !(parseFloat(salaryPaidAmountInput.value || '0') > 0)) {
                         return;
                     }
                     var rate = parseFloat((salaryFxInput && salaryFxInput.value) ? salaryFxInput.value : '0');

@@ -40,203 +40,166 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     || (string) ($_GET['add'] ?? '') === 'business_expenses';
 ?>
 <style>
-    .expense-page-head {
-        position: relative;
-        overflow: hidden;
-        min-height: 78px;
-        padding: 1rem 1.25rem;
-        border: 1px solid #155a7d;
-        border-radius: 18px;
-        color: #fff;
-        background:
-            radial-gradient(circle at 88% 18%, rgba(67, 205, 220, 0.2), transparent 27%),
-            linear-gradient(112deg, #123c5a 0%, #075d82 68%, #087a99 100%);
-        box-shadow: 0 14px 32px rgba(16, 60, 88, 0.18);
+    .admin-page-shell .expense-page-head {
+        align-items: center;
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        border-color: #283f9b;
+        border-radius: 12px;
+        background: linear-gradient(105deg, #222e8b, #214ac5 58%, #08677d);
+        box-shadow: 0 5px 14px rgba(34, 46, 139, 0.18);
     }
 
-    .expense-page-head::before {
-        content: '';
-        position: absolute;
-        top: 18px;
-        bottom: 18px;
-        left: 18px;
-        width: 5px;
-        border-radius: 999px;
-        background: #51d2df;
-        box-shadow: 0 0 18px rgba(81, 210, 223, 0.52);
-    }
-
-    .expense-page-head > div:first-child {
-        padding-left: 0.8rem;
-    }
-
-    .expense-page-head h1 {
+    .admin-page-shell .expense-page-head h1 {
         margin: 0;
-        color: inherit;
-        font-size: clamp(1.45rem, 2vw, 1.9rem);
-        letter-spacing: -0.02em;
+        color: #fff;
+        font-size: 20px;
+        line-height: 1.2;
     }
 
-    .expense-page-head .page-actions {
-        position: relative;
-        z-index: 1;
-    }
-
-    .expense-page-head .page-actions .btn {
-        border-color: rgba(255, 255, 255, 0.52);
-        color: #123c5a;
-        background: rgba(255, 255, 255, 0.94);
-        box-shadow: 0 6px 16px rgba(2, 32, 53, 0.15);
-    }
-
-    .expense-page-head .page-actions .btn:hover {
-        border-color: #fff;
+    :is(.expense-page-head .page-actions, .expense-entry-modal__header) .btn {
+        min-height: 30px;
+        padding: 5px 10px;
+        border-color: #acbde0;
         background: #fff;
-        transform: translateY(-1px);
+        color: #2a4278;
+        font-size: 11px;
     }
 
-    .expense-stat-grid {
-        gap: 0.85rem;
-        margin-top: 0.85rem;
+    :is(.expense-page-head .page-actions, .expense-entry-modal__header) .btn:hover {
+        border-color: #6f8add;
+        background: #e9efff;
     }
 
-    .expense-stat-grid .stat-card {
-        position: relative;
-        overflow: hidden;
-        min-height: 78px;
-        padding: 0.7rem 0.9rem 0.7rem 1.05rem;
-        border: 1px solid #d3e1eb;
-        border-radius: 15px;
-        background: linear-gradient(145deg, #fff 0%, #f5fafe 100%);
-        box-shadow: 0 10px 24px rgba(24, 62, 89, 0.07);
+    .admin-page-shell .expense-stat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
     }
 
-    .expense-stat-grid .stat-card::before {
-        content: '';
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 6px;
-        background: #168db2;
+    .admin-page-shell .expense-stat-grid .stat-card {
+        --expense-card-accent: #214ac5;
+        --expense-card-tint: #e6edff;
+        min-height: 58px;
+        padding: 9px 12px 8px;
+        border-color: #c2d0f0;
+        border-radius: 10px;
+        background: linear-gradient(120deg, var(--expense-card-tint), #fff 78%);
+        box-shadow: 0 4px 12px rgba(16, 30, 44, 0.05);
     }
 
-    .expense-stat-grid .stat-card:nth-child(2)::before {
-        background: #1ea27d;
+    .admin-page-shell .expense-stat-grid .stat-card:nth-child(2) {
+        --expense-card-accent: #08796b;
+        --expense-card-tint: #daf5ed;
     }
 
-    .expense-stat-grid .stat-card:nth-child(3)::before {
-        background: #7c63c6;
+    .admin-page-shell .expense-stat-grid .stat-card:nth-child(3) {
+        --expense-card-accent: #6340ad;
+        --expense-card-tint: #eee6ff;
     }
 
-    .expense-stat-grid .stat-label {
-        color: #587188;
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+    .admin-page-shell .expense-stat-grid .stat-card::before {
+        background: var(--expense-card-accent);
     }
 
-    .expense-stat-grid .stat-value {
-        margin-top: 0.25rem;
-        color: #0a3555;
-        font-size: 1.35rem;
-        font-weight: 850;
+    .admin-page-shell .expense-stat-grid .stat-label {
+        color: #30456e;
+        font-size: 10px;
     }
 
-    .expense-stat-grid .stat-card:last-child .stat-value {
-        margin-top: 0.35rem;
-        font-size: 1rem;
+    .admin-page-shell .expense-stat-grid .stat-value {
+        margin: 4px 0 0;
+        font-size: 18px;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
     }
 
     .expense-stat-grid .stat-card:last-child .btn {
+        min-height: 24px;
+        padding: 3px 9px;
         border-color: #cbbff0;
         color: #513a91;
         background: #f4f0ff;
     }
 
-    .expense-navigator-panel,
-    .expense-register-panel {
-        border: 1px solid #cddde8;
-        border-radius: 16px;
+    .admin-page-shell :is(.expense-navigator-panel, .expense-register-panel) {
+        margin-top: 10px;
+        padding: 12px;
+        border-color: #c2d0f0;
+        border-radius: 12px;
         background: #fff;
-        box-shadow: 0 12px 28px rgba(22, 61, 88, 0.07);
+        box-shadow: 0 4px 14px rgba(34, 46, 139, 0.07);
     }
 
-    .expense-navigator-panel {
-        margin-top: 0.85rem;
-        padding: 1rem 1.1rem;
-        border-left: 6px solid #20a7bd;
-        background: linear-gradient(90deg, #f7fcfe 0%, #fff 28%);
+    .admin-page-shell :is(.expense-navigator-panel, .expense-register-panel) > .panel-header {
+        align-items: center;
+        margin-bottom: 8px;
+        padding: 7px 10px;
+        border-bottom: 0;
+        border-radius: 6px;
+        background: #e6edff;
     }
 
-    .expense-navigator-panel .panel-header,
-    .expense-register-panel > .panel-header {
-        padding-bottom: 0.7rem;
-        border-bottom: 1px solid #dce7ee;
-    }
-
-    .expense-navigator-panel .panel-header h2,
-    .expense-register-panel .panel-header h2 {
-        color: #123d5c;
-        letter-spacing: -0.015em;
+    .admin-page-shell :is(.expense-navigator-panel, .expense-register-panel) > .panel-header h2 {
+        color: #223d99;
+        font-size: 14px;
+        line-height: 1.3;
     }
 
     .expense-navigator-panel .station-chip-row {
-        gap: 0.55rem;
-        padding: 0.8rem 0 0.1rem;
+        gap: 6px;
     }
 
-    .expense-navigator-panel .station-chip {
-        padding: 0.42rem 0.72rem;
-        border-color: #c3d9e7;
-        color: #315b76;
-        background: #f4f9fc;
-    }
-
-    .expense-navigator-panel .station-chip:first-child {
-        border-color: #168db2;
-        color: #07577b;
-        background: #eaf7fb;
-        box-shadow: inset 0 0 0 1px rgba(22, 141, 178, 0.08);
-    }
-
-    .expense-register-panel {
-        margin-top: 0.85rem;
-        padding: 1rem;
-        border-left: 4px solid #168db2;
+    .admin-page-shell .expense-navigator-panel .station-chip {
+        padding: 5px 9px;
+        border-color: #c2d0f0;
+        color: #2a4278;
+        background: #fff;
     }
 
     .expense-register-panel .admin-filter-bar {
-        gap: 0.7rem;
-        margin-top: 0.8rem;
-        padding: 0.85rem;
-        border: 1px solid #d5e3ec;
-        border-radius: 12px;
-        background: linear-gradient(180deg, #f7fbfd 0%, #f1f7fb 100%);
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+        gap: 8px 10px;
+        margin: 0 0 10px;
+        padding: 8px 10px;
+        border-color: #d5e0fa;
+        border-radius: 8px;
+        background: #f5f7ff;
+    }
+
+    .expense-register-panel .admin-filter-bar .admin-field {
+        min-width: 0;
+    }
+
+    .expense-register-panel .admin-filter-bar .admin-field > span {
+        color: #30456e;
+        font-size: 10px;
+        font-weight: 800;
     }
 
     .expense-register-panel .expense-records-toolbar {
-        margin-top: 0.8rem;
-        padding: 0.55rem 0.25rem;
+        flex-wrap: wrap;
+        padding: 4px 0 8px;
     }
 
     .expense-register-panel .dense-table-wrap {
-        border: 1px solid #d2e0e9;
-        border-radius: 12px;
+        border: 1px solid #c2d0f0;
+        border-radius: 8px;
         background: #fff;
     }
 
     .expense-register-panel .expense-records-table thead th {
-        color: #fff;
-        background: #174e72;
-        border-color: #2b6385;
+        color: #263e7e;
+        background: #e6edff;
+        border-color: #bacaf0;
     }
 
-    .expense-register-panel .expense-records-table tbody tr:nth-child(even) {
-        background: #f1f8fc;
+    .admin-page-shell .expense-register-panel .expense-records-table :is(th, td) {
+        padding: 7px 10px;
     }
 
-    .expense-register-panel .expense-records-table tbody tr:hover {
-        background: #e7f4fa;
+    .admin-page-shell .expense-register-panel .expense-records-table tbody tr:hover td {
+        background: #edf2ff;
     }
 
     .expense-records-panel {
@@ -283,6 +246,7 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     .expense-records-actions {
         margin-left: auto;
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
     }
@@ -345,6 +309,7 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     .expense-records-table th:nth-child(5),
     .expense-records-table td:nth-child(5) {
         width: 115px;
+        font-variant-numeric: tabular-nums;
         text-align: right;
         white-space: nowrap;
     }
@@ -394,17 +359,18 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     .expense-navigator-actions {
         display: flex;
         align-items: center;
-        gap: 0.65rem;
-        margin-top: 0.85rem;
-        padding-top: 0.85rem;
-        border-top: 1px solid #dce7ee;
+        gap: 8px;
+        margin-top: 8px;
     }
 
-    .expense-navigator-actions .btn-primary {
-        min-width: 132px;
-        border-color: #08789e;
-        background: linear-gradient(180deg, #138cb5 0%, #08749b 100%);
-        box-shadow: 0 8px 18px rgba(8, 116, 155, 0.2);
+    :is(.expense-navigator-actions, .expense-register-panel .admin-filter-bar, .expense-entry-modal__footer) .btn-primary:not(:disabled) {
+        border-color: #08796b;
+        background: #08796b;
+    }
+
+    :is(.expense-navigator-actions, .expense-register-panel .admin-filter-bar, .expense-entry-modal__footer) .btn-primary:not(:disabled):hover {
+        border-color: #066357;
+        background: #066357;
     }
 
     .expense-entry-modal {
@@ -438,9 +404,9 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
         width: min(1180px, calc(100vw - 2.5rem));
         max-height: calc(100vh - 1.3rem);
         overflow: hidden;
-        border: 1px solid #b9cfdf;
-        border-radius: 18px;
-        background: #f7fbfe;
+        border: 1px solid #aabdf0;
+        border-radius: 12px;
+        background: #f0f4ff;
         box-shadow: 0 30px 90px rgba(7, 27, 45, 0.34);
     }
 
@@ -449,39 +415,22 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: 0.65rem 1rem;
+        padding: 9px 14px;
         color: #fff;
-        background: linear-gradient(110deg, #123e60 0%, #075f87 72%, #087ba0 100%);
-        border-bottom: 3px solid #39b7c9;
-    }
-
-    .expense-entry-modal__title {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        min-width: 0;
-    }
-
-    .expense-entry-modal__title::before {
-        content: '';
-        width: 5px;
-        height: 28px;
-        flex: 0 0 5px;
-        border-radius: 999px;
-        background: #4fd0df;
-        box-shadow: 0 0 18px rgba(79, 208, 223, 0.55);
+        background: linear-gradient(105deg, #222e8b, #214ac5 58%, #08677d);
     }
 
     .expense-entry-modal__title h2 {
         margin: 0;
         color: inherit;
-        font-size: 1.25rem;
+        font-size: 18px;
     }
 
     .expense-entry-modal__body {
         min-height: 0;
         overflow: auto;
         padding: 0.7rem;
+        scroll-padding-bottom: 64px;
     }
 
     .expense-entry-modal .admin-form-card {
@@ -494,12 +443,11 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     .expense-entry-modal .admin-entry-grid {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
-        gap: 0.65rem 0.9rem;
-        padding: 0.85rem;
-        border: 1px solid #d4e2ec;
-        border-radius: 14px;
+        gap: 8px 12px;
+        padding: 12px;
+        border: 1px solid #c2d0f0;
+        border-radius: 8px;
         background: #fff;
-        box-shadow: 0 10px 26px rgba(31, 67, 94, 0.07);
     }
 
     .expense-entry-modal .admin-field {
@@ -507,7 +455,7 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
         flex-direction: column;
         align-items: stretch;
         justify-content: flex-start;
-        gap: 0.42rem;
+        gap: 4px;
         min-width: 0;
         margin: 0;
     }
@@ -516,8 +464,8 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
         display: block;
         min-height: auto;
         margin: 0;
-        color: #31536d;
-        font-size: 0.78rem;
+        color: #30456e;
+        font-size: 11px;
         font-weight: 800;
         line-height: 1.2;
         letter-spacing: 0.035em;
@@ -578,26 +526,43 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     .expense-entry-modal .admin-field input,
     .expense-entry-modal .admin-field select,
     .expense-entry-modal .admin-field textarea {
-        min-height: 38px;
-        height: 38px;
+        min-height: 34px;
+        height: 34px;
         width: 100%;
-        padding: 0.42rem 0.7rem;
-        border-color: #b9cede;
-        border-radius: 9px;
-        background: #fbfdff;
+        padding: 5px 9px;
+        border-color: #aebfdf;
+        border-radius: 6px;
+        background: #fff;
     }
 
-    .expense-entry-modal .admin-field input:focus,
-    .expense-entry-modal .admin-field select:focus,
-    .expense-entry-modal .admin-field textarea:focus {
-        border-color: #168bb0;
-        outline: 3px solid rgba(22, 139, 176, 0.14);
+    .expense-entry-modal :is(.expense-field--amount, .expense-field--currency) :is(input, select) {
+        border-color: #8ba2e3;
+        background: #edf2ff;
+        color: #223d99;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .expense-entry-modal .admin-field select:disabled {
+        background: #eef1f6;
+        color: #53617a;
+    }
+
+    :is(.expense-navigator-panel, .expense-register-panel) :is(a, button, input, select):focus-visible,
+    .expense-entry-modal :is(a, button, input, select, textarea):focus-visible {
+        outline: 2px solid #2855d6;
+        outline-offset: 1px;
         box-shadow: none;
+    }
+
+    :is(.expense-page-head, .expense-entry-modal__header) .btn:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
     }
 
     .expense-entry-modal .admin-field input[type="file"] {
         padding: 0.25rem 0.4rem;
-        background: #f4f9fc;
+        background: #f5f7ff;
     }
 
     .expense-entry-modal .admin-field textarea {
@@ -608,24 +573,33 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
 
     .expense-entry-modal__footer {
         position: sticky;
-        bottom: -1rem;
+        bottom: 0;
         display: flex;
         align-items: center;
         justify-content: flex-end;
         gap: 0.65rem;
         margin: 0.7rem -0.7rem -0.7rem;
         padding: 0.6rem 0.8rem;
-        border-top: 1px solid #cfdee9;
-        background: rgba(247, 251, 254, 0.97);
-        backdrop-filter: blur(8px);
+        border-top: 1px solid #c2d0f0;
+        background: #f5f7ff;
     }
 
     .expense-correction-history {
         margin-top: 1rem;
         padding: 0.9rem;
-        border: 1px solid #d4e2ec;
-        border-radius: 14px;
+        border: 1px solid #c2d0f0;
+        border-radius: 8px;
         background: #fff;
+    }
+
+    @media (max-width: 1100px) {
+        .admin-page-shell .main-grid:has(> .content-panel > .expense-page-head) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .admin-page-shell .expense-page-head {
+            align-items: stretch;
+        }
     }
 
     @media (max-width: 980px) {
@@ -649,6 +623,10 @@ $expenseModalInitiallyOpen = $expenseEditRecord !== null
     }
 
     @media (max-width: 640px) {
+        .admin-page-shell .expense-stat-grid {
+            grid-template-columns: 1fr;
+        }
+
         .expense-entry-modal {
             padding: 0.5rem;
         }

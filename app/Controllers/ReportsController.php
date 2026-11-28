@@ -55,6 +55,9 @@ final class ReportsController extends BaseController
             if ((string) ($_GET['report'] ?? '') === 'accounting_integrity' && ! Auth::isFinancialAdmin()) {
                 throw new RuntimeException('Only super admin or branch admin can open accounting integrity checks.');
             }
+            if ((string) ($_GET['report'] ?? '') === 'salary_advance_report' && ! Auth::isSuperAdmin()) {
+                throw new RuntimeException('Only super admin can open salary advance reports.');
+            }
 
             $state = (new ReportService($this->app))->reportState(
                 $_GET,
@@ -62,6 +65,9 @@ final class ReportsController extends BaseController
                 (int) Auth::id(),
                 'screen'
             );
+            if (! Auth::isSuperAdmin()) {
+                unset($state['reportOptions']['salary_advance_report']);
+            }
         } catch (RuntimeException $exception) {
             Flash::error($exception->getMessage());
             $this->redirect('/');
@@ -78,6 +84,9 @@ final class ReportsController extends BaseController
         try {
             if ((string) ($_GET['report'] ?? '') === 'accounting_integrity' && ! Auth::isFinancialAdmin()) {
                 throw new RuntimeException('Only super admin or branch admin can export accounting integrity checks.');
+            }
+            if ((string) ($_GET['report'] ?? '') === 'salary_advance_report' && ! Auth::isSuperAdmin()) {
+                throw new RuntimeException('Only super admin can export salary advance reports.');
             }
 
             $state = (new ReportService($this->app))->reportState(
@@ -146,6 +155,9 @@ final class ReportsController extends BaseController
         try {
             if ((string) ($_GET['report'] ?? '') === 'accounting_integrity' && ! Auth::isFinancialAdmin()) {
                 throw new RuntimeException('Only super admin or branch admin can print accounting integrity checks.');
+            }
+            if ((string) ($_GET['report'] ?? '') === 'salary_advance_report' && ! Auth::isSuperAdmin()) {
+                throw new RuntimeException('Only super admin can print salary advance reports.');
             }
 
             $state = (new ReportService($this->app))->reportState(

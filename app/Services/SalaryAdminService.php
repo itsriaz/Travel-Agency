@@ -92,6 +92,7 @@ final class SalaryAdminService extends Service
                 'entered_by_user_id' => $actorUserId,
                 'updated_by_user_id' => $actorUserId,
             ]);
+            (new SalaryAccountingService($this->app))->syncRecord($salaryRecordId, $actorUserId);
             $this->auditChange('salary.record.created', $actorUserId, [], [
                 'record' => $repository->findRecord($salaryRecordId, $accessibleBranchIds),
             ]);
@@ -175,6 +176,12 @@ final class SalaryAdminService extends Service
         if ($repository->duplicateRecordExists($branchId, $businessSourceId, $salaryMonth, $currency, $recordId)) {
             throw new RuntimeException('A salary record for this employee, branch, month, and currency already exists.');
         }
+        if (($branchId !== (int) $existingRecord['branch_id']
+            || $businessSourceId !== (int) $existingRecord['business_source_id']
+            || $currency !== (string) $existingRecord['currency'])
+            && $repository->activeAdvanceAllocationCountForRecord($recordId) > 0) {
+            throw new RuntimeException('Reverse applied salary advances before changing the employee, branch, or currency.');
+        }
 
         $existingCredits = round(
             (float) ($existingRecord['paid_credit_amount'] ?? 0) + (float) ($existingRecord['deduction_credit_amount'] ?? 0),
@@ -215,6 +222,11 @@ final class SalaryAdminService extends Service
                 'updated_by_user_id' => $actorUserId,
             ]);
             $repository->refreshRecordTotals($recordId);
+            $salaryAccounting = new SalaryAccountingService($this->app);
+            $salaryAccounting->syncRecord($recordId, $actorUserId);
+            foreach ($repository->activePaymentIdsForRecord($recordId) as $linkedPaymentId) {
+                $salaryAccounting->syncPayment($linkedPaymentId, $actorUserId);
+            }
             $this->auditChange('salary.record.updated', $actorUserId, [
                 'record' => $existingRecord,
             ], [
@@ -352,6 +364,7 @@ final class SalaryAdminService extends Service
                 'updated_by_user_id' => $actorUserId,
             ]);
             $repository->refreshRecordTotals($salaryRecordId);
+            (new SalaryAccountingService($this->app))->syncPayment($paymentId, $actorUserId);
             $this->auditChange('salary.payment.created', $actorUserId, [
                 'record' => $record,
             ], [
@@ -391,6 +404,9 @@ final class SalaryAdminService extends Service
 
         if (strtolower(str_replace(' ', '_', (string) ($existingPayment['status'] ?? 'posted'))) === 'void') {
             throw new RuntimeException('Voided salary credit entries cannot be edited.');
+        }
+        if ((int) ($existingPayment['salary_advance_id'] ?? 0) > 0) {
+            throw new RuntimeException('This salary credit came from an advance. Void the allocation and apply the correct amount from the advance.');
         }
 
         $salaryRecordId = (int) ($input['salary_record_id'] ?? 0);
@@ -474,6 +490,7 @@ final class SalaryAdminService extends Service
 
             $paymentMethod = $paymentMethodCode;
             $treasuryAccountId = (int) ($treasuryAccount['id'] ?? 0);
+            $paymentBranchId = (int) ($treasuryAccount['branch_id'] ?? $paymentBranchId);
         }
 
         /** @var PDO $db */
@@ -507,6 +524,7 @@ final class SalaryAdminService extends Service
             if ($oldRecordId > 0 && $oldRecordId !== $salaryRecordId) {
                 $repository->refreshRecordTotals($oldRecordId);
             }
+            (new SalaryAccountingService($this->app))->syncPayment($paymentId, $actorUserId);
             $this->auditChange('salary.payment.updated', $actorUserId, [
                 'payment' => $existingPayment,
             ], [
@@ -565,6 +583,7 @@ final class SalaryAdminService extends Service
         try {
             $repository->voidPayment($paymentId, $voidReason, $actorUserId);
             $repository->refreshRecordTotals((int) ($existingPayment['salary_record_id'] ?? 0));
+            (new SalaryAccountingService($this->app))->syncPayment($paymentId, $actorUserId);
             $this->auditChange('salary.payment.voided', $actorUserId, [
                 'payment' => $existingPayment,
             ], [
@@ -624,6 +643,7 @@ final class SalaryAdminService extends Service
 
         try {
             $repository->voidRecord($recordId, $voidReason, $actorUserId);
+            (new SalaryAccountingService($this->app))->syncRecord($recordId, $actorUserId);
             $this->auditChange('salary.record.voided', $actorUserId, [
                 'record' => $existingRecord,
             ], [
@@ -680,12 +700,15 @@ final class SalaryAdminService extends Service
 
         try {
             $beforeEntities = ['record' => $existingRecord];
+            $salaryAccounting = new SalaryAccountingService($this->app);
             foreach ($activePaymentIds as $paymentId) {
                 $beforeEntities['payment_' . $paymentId] = $repository->findPayment($paymentId, $accessibleBranchIds);
                 $repository->voidPayment($paymentId, $voidReason, $actorUserId);
+                $salaryAccounting->syncPayment($paymentId, $actorUserId);
             }
             $repository->refreshRecordTotals($recordId);
             $repository->voidRecord($recordId, $voidReason, $actorUserId);
+            $salaryAccounting->syncRecord($recordId, $actorUserId);
             $afterEntities = ['record' => $repository->findRecord($recordId, $accessibleBranchIds)];
             foreach ($activePaymentIds as $paymentId) {
                 $afterEntities['payment_' . $paymentId] = $repository->findPayment($paymentId, $accessibleBranchIds);

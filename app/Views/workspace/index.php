@@ -93,8 +93,6 @@ $documentTypeOptions = is_array($documentTypeOptions ?? null) ? $documentTypeOpt
     'supplier_invoice' => 'Supplier Invoice / Supporting Doc',
     'general_attachment' => 'General Attachment',
 ];
-$printFormats = ['A4 Portrait', 'A4 Landscape', 'Thermal Receipt'];
-
 $sessionActiveBranchId = (int) (($user['activeBranchId'] ?? $user['active_branch_id'] ?? 0));
 $activeBranchId = (int) ($currentBookingRecord['branch_id'] ?? ($sessionActiveBranchId > 0 ? $sessionActiveBranchId : ($selectedTravelerProfile['branch_id'] ?? ($accessibleBranchIds[0] ?? 0))));
 $activeBranchLabel = $branchDirectory[$activeBranchId] ?? 'Select Branch';
@@ -522,36 +520,12 @@ if ($travelers === []) {
 
 $leadTraveler = $travelers[0];
 
-$printPresets = $workspaceBooking['id'] > 0 ? [
-    [
-        'preset' => 'Customer Invoice',
-        'target' => 'Customer Billing',
-        'format' => 'A4 Portrait',
-        'lastUsed' => 'Ready',
-        'url' => url('/workspace/output?booking_id=' . (int) $workspaceBooking['id'] . '&doc=invoice'),
-    ],
-    [
-        'preset' => 'Account Statement',
-        'target' => 'Customer Accounts',
-        'format' => 'A4 Portrait',
-        'lastUsed' => 'Ready',
-        'url' => url('/workspace/output?booking_id=' . (int) $workspaceBooking['id'] . '&doc=account_statement'),
-    ],
-    [
-        'preset' => 'Itinerary',
-        'target' => 'Travel Desk',
-        'format' => 'A4 Portrait',
-        'lastUsed' => 'Ready',
-        'url' => url('/workspace/output?booking_id=' . (int) $workspaceBooking['id'] . '&doc=itinerary'),
-    ],
-    [
-        'preset' => 'Booking Confirmation',
-        'target' => 'Customer Copy',
-        'format' => 'A4 Portrait',
-        'lastUsed' => 'Ready',
-        'url' => url('/workspace/output?booking_id=' . (int) $workspaceBooking['id'] . '&doc=booking_confirmation'),
-    ],
-] : [];
+$printPresets = [
+    'invoice' => 'Customer Invoice',
+    'account_statement' => 'Account Statement',
+    'itinerary' => 'Itinerary',
+    'booking_confirmation' => 'Booking Confirmation',
+];
 
 $overviewActivities = [
     [
